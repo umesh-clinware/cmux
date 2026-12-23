@@ -1,9 +1,9 @@
-name: grid-rust
+name: grid-compare
 on:
   push:
-    branches: [grid-rust]
+    branches: [grid-compare]
 concurrency:
-  group: grid-rust
+  group: grid-compare
   cancel-in-progress: true
 permissions:
   contents: read
@@ -15,14 +15,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: core
-            run: cargo test --locked --no-fail-fast -p cmux-tui-core --lib
-          - name: tui
-            run: cargo test --locked --no-fail-fast -p cmux-tui-lib --lib -- session::remote mux_recovery && cargo check --locked -p cmux-sdk --tests
-          - name: rules
-            run: cargo run --locked -p cmux-api-compat --bin api-compat-check && python3 bindings/codegen/generate.py --check; a=$?; cargo test --locked --no-fail-fast -p cmux-window-rules -p cmux-terminal-sizing -p cmux-action-catalog && exit $a
-          - name: ffi
-            run: cargo test --locked --no-fail-fast --manifest-path crates/cmux-app-ffi/Cargo.toml -p cmux-layout-reducer-ffi
+          - name: original
+            ref: bc77b0ad09a484e227f62746dafcc76d26a0a1ac
+          - name: ours
+            ref: grid-view
     name: ${{ matrix.name }}
     steps:
       - name: Check out the build recipe
@@ -35,7 +31,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: ${{ env.SOURCE_REPO }}
-          ref: ${{ env.SOURCE_REF }}
+          ref: ${{ matrix.ref }}
           path: src
           persist-credentials: false
       - name: Set up Zig, Ghostty and Rust
@@ -51,10 +47,10 @@ jobs:
         with:
           cache-bin: false
           workspaces: src/cmux-tui -> target
-          shared-key: grid-${{ matrix.name }}
+          shared-key: grid-core
           cache-on-failure: true
       - name: Test
         working-directory: src/cmux-tui
         env:
           GHOSTTY_ZIG_SOURCE: ghostty-next
-        run: ${{ matrix.run }}
+        run: cargo test --locked --no-fail-fast -p cmux-tui-core --lib -- --exact computer_use_host::tests::revoke_sessions_and_restart_clear_stopped_activity_and_idle_sessions_auto_expire journal_ingress::tests::a_real_deadline_interrupt_under_a_waiter_keeps_the_writer mux::terminal_respawn::prefill::tests::classic_resume_runs_imported_sessions_when_global_resume_is_enabled mux::tests::create_commit_cost::lost_fold_journal::a_create_in_another_workspace_after_a_restart_leaves_the_journal_equal_to_the_rows mux::tests::read_paths::workspace_list_reads_only_workspace_tables mux::tests::session_lists::workspace_state_fields::the_bulk_decorations_equal_the_decoration_of_each_value mux::tests::session_lists::workspace_state_fields::the_replies_are_byte_equal_to_the_per_workspace_path_when_each_workspace_has_every_field mux::tests::workspace_registry_stress::open_pane_switch_and_create_cost_the_same_at_four_thousand_workspaces mux::tests::workspaces::empty_workspace_registry_enforces_string_limits_and_no_count_cap server::app_features::tests::every_curated_entry_names_a_schema_row_of_its_kind server::cloud_api::tests::many_in_flight_handoff_waits_do_not_hit_busy_or_block_short_owner_calls server::cloud_api::tests::read_ops_keep_raw_body_for_default_and_non_vm_calls_even_with_backend_header server::list_workspaces_delta::have::list_workspaces_have_tests::a_have_with_an_unknown_field_still_decodes server::list_workspaces_page::list_workspaces_snapshot::list_workspaces_snapshot_tests::list_workspaces_snapshot_matrix_tests::the_volatility_matrix_is_zero_on_the_snapshot_path server::origin_gate::helper_control::tests::every_legacy_command_has_a_helper_class server::remote_entry::tests::native_role::dispatch::every_app_command_is_decided_for_the_owner_link server::remote_relay::tests::only_the_section_4_commands_pass_the_gate server::tests::detach_and_browser::self_detach_responds_before_closing_and_releases_the_size_lease server::tests::input_lane::a_send_with_an_applied_key_writes_nothing_again shell_integration::fork_count_tests::fork_count_bash_forks_nothing_at_startup_or_per_command_on_bash_5_3 shell_runs::tests::runs_past_the_old_caps_of_four_per_scope_and_sixteen_in_all_start state::closed_layout_tests::a_reopened_screen_preserves_viewport_columns_with_inner_splits_and_band_dock surface::tests::render_geometry::pty_eof_publishes_final_render_frame_before_surface_removal
