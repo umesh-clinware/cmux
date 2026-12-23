@@ -1,92 +1,60 @@
-name: grid build
+name: grid-rust
 on:
   push:
-    branches: [grid-build]
+    branches: [grid-rust]
+concurrency:
+  group: grid-rust
+  cancel-in-progress: true
 permissions:
   contents: read
-concurrency:
-  group: grid-build
-  cancel-in-progress: true
 jobs:
-  app:
-    runs-on: macos-15
-    timeout-minutes: 150
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: core
+            run: cargo test --locked -p cmux-tui-core --lib -- agent_reports terminal_sizing handheld
+          - name: tui
+            run: cargo test --locked -p cmux-tui --lib --bins -- session::remote mux_recovery
+          - name: rules
+            run: cargo test --locked --no-fail-fast -p cmux-window-rules -p cmux-action-catalog
+          - name: ffi
+            run: cargo test --locked --no-fail-fast --manifest-path crates/cmux-app-ffi/Cargo.toml -p cmux-layout-reducer-ffi
+    name: ${{ matrix.name }}
     steps:
       - name: Check out the build recipe
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
       - name: Read the target
-        run: |
-          grep -E '^SOURCE_(REPO|REF)=[A-Za-z0-9._/-]+$' target.env >> "$GITHUB_ENV"
-          cat target.env
+        run: cat target.env >> "$GITHUB_ENV"
       - name: Check out the source
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: ${{ env.SOURCE_REPO }}
           ref: ${{ env.SOURCE_REF }}
           path: src
-          fetch-depth: 1
           persist-credentials: false
-      - name: Select Xcode
-        run: |
-          ls -d /Applications/Xcode*.app
-          df -h / | tail -1
-          app="$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -1)"
-          sudo xcode-select -s "$app"
-          xcodebuild -version
-      - name: Install the Metal toolchain
-        run: |
-          xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
-          command -v bun || brew install oven-sh/bun/bun
-      - name: Install the Zig version Ghostty pins
-        working-directory: src
-        run: |
-          git submodule update --init --recursive --depth 1
-          ./scripts/install-zig-ci.sh
-          command -v zig && zig version
-      - name: Install the Rust versions cmux pins
-        run: |
-          mkdir -p "$RUNNER_TEMP/rust-shims"
-          real="$(python3 -c 'import os,shutil; print(os.path.realpath(shutil.which("rustup")))')"
-          for tool in rustup cargo rustc rustdoc rustfmt cargo-fmt cargo-clippy clippy-driver; do ln -sf "$real" "$RUNNER_TEMP/rust-shims/$tool"; done
-          export PATH="$RUNNER_TEMP/rust-shims:$PATH"
-          echo "$RUNNER_TEMP/rust-shims" >> "$GITHUB_PATH"
-          for v in 1.95.0 1.98.1; do
-            rustup toolchain uninstall "$v" || true
-            rustup toolchain install "$v" --profile minimal -c clippy -c rustfmt -t aarch64-apple-darwin -t x86_64-apple-darwin
-            cargo "+$v" --version
-          done
-      - name: Set up
-        working-directory: src
-        run: ./scripts/setup.sh
-      - name: Build
+      - name: Set up Zig, Ghostty and Rust
         working-directory: src
         env:
-          CMUX_DEV_BACKEND_MODE: local
-          CMUX_RELOAD_NATIVE_ARCH: "1"
-          CMUX_RELOAD_INSTALLED_APP: /Applications/cmux grid.app
+          GHOSTTY_ZIG_SOURCE: ghostty-next
         run: |
-          set -o pipefail
-          mkdir -p "$RUNNER_TEMP/out"
-          ./scripts/reload.sh --tag grid --build-only --no-live-web --keep-app "$RUNNER_TEMP/out/cmux grid.app" 2>&1 | tee "$RUNNER_TEMP/build.log"
-      - name: Pack the app
-        run: |
-          cd "$RUNNER_TEMP/out"
-          app="$(ls -d *.app | head -1)"
-          du -sh "$app"
-          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/cmux-grid.zip"
-      - name: Upload the app
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+          bash scripts/ci/init-submodule.sh ghostty-next
+          dpkg -s clang libclang-dev pkg-config >/dev/null 2>&1 || bash scripts/ci/apt-retry.sh -y clang libclang-dev pkg-config
+          ./scripts/install-zig-ci.sh
+          cd cmux-tui && rustup toolchain install && rustup show active-toolchain
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
         with:
-          name: cmux-grid-app
-          path: ${{ runner.temp }}/cmux-grid.zip
-          retention-days: 7
-      - name: Upload the build log
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: build-log
-          path: ${{ runner.temp }}/build.log
-          if-no-files-found: ignore
-          retention-days: 7
+          cache-bin: false
+          workspaces: src/cmux-tui -> target
+          shared-key: grid-${{ matrix.name }}
+          cache-on-failure: true
+      - name: Test
+        working-directory: src/cmux-tui
+        env:
+          GHOSTTY_ZIG_SOURCE: ghostty-next
+        run: ${{ matrix.run }}
