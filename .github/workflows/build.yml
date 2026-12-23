@@ -1,15 +1,15 @@
 name: grid build
 on:
   push:
-    branches: [grid-build]
+    branches: [grid-build-26]
 permissions:
   contents: read
 concurrency:
-  group: grid-build
+  group: grid-build-26
   cancel-in-progress: true
 jobs:
   app:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 150
     steps:
       - name: Check out the build recipe
