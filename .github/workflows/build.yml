@@ -45,6 +45,18 @@ jobs:
           git submodule update --init --recursive --depth 1
           ./scripts/install-zig-ci.sh
           command -v zig && zig version
+      - name: Install the Rust versions cmux pins
+        run: |
+          mkdir -p "$RUNNER_TEMP/rust-shims"
+          real="$(python3 -c 'import os,shutil; print(os.path.realpath(shutil.which("rustup")))')"
+          for tool in rustup cargo rustc rustdoc rustfmt cargo-fmt cargo-clippy clippy-driver; do ln -sf "$real" "$RUNNER_TEMP/rust-shims/$tool"; done
+          export PATH="$RUNNER_TEMP/rust-shims:$PATH"
+          echo "$RUNNER_TEMP/rust-shims" >> "$GITHUB_PATH"
+          for v in 1.95.0 1.98.1; do
+            rustup toolchain uninstall "$v" || true
+            rustup toolchain install "$v" --profile minimal -c clippy -c rustfmt -t aarch64-apple-darwin -t x86_64-apple-darwin
+            cargo "+$v" --version
+          done
       - name: Set up
         working-directory: src
         run: ./scripts/setup.sh
