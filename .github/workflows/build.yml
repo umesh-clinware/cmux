@@ -16,11 +16,11 @@ jobs:
       matrix:
         include:
           - name: core
-            run: cargo test --locked -p cmux-tui-core --lib -- agent_reports terminal_sizing handheld
+            run: cargo test --locked --no-fail-fast -p cmux-tui-core --lib
           - name: tui
-            run: cargo test --locked -p cmux-tui --lib --bins -- session::remote mux_recovery
+            run: cargo test --locked --no-fail-fast -p cmux-tui-lib --lib -- session::remote mux_recovery && cargo check --locked -p cmux-sdk --tests
           - name: rules
-            run: cargo test --locked --no-fail-fast -p cmux-window-rules -p cmux-action-catalog
+            run: cargo run --locked -p cmux-api-compat --bin api-compat-check && python3 bindings/codegen/generate.py --check; a=$?; cargo test --locked --no-fail-fast -p cmux-window-rules -p cmux-terminal-sizing -p cmux-action-catalog && exit $a
           - name: ffi
             run: cargo test --locked --no-fail-fast --manifest-path crates/cmux-app-ffi/Cargo.toml -p cmux-layout-reducer-ffi
     name: ${{ matrix.name }}
