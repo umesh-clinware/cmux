@@ -35,11 +35,16 @@ jobs:
           app="$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -1)"
           sudo xcode-select -s "$app"
           xcodebuild -version
-      - name: Install the Metal toolchain and Zig
+      - name: Install the Metal toolchain
         run: |
           xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
-          command -v zig || brew install zig
           command -v bun || brew install oven-sh/bun/bun
+      - name: Install the Zig version Ghostty pins
+        working-directory: src
+        run: |
+          git submodule update --init --recursive --depth 1
+          ./scripts/install-zig-ci.sh
+          command -v zig && zig version
       - name: Set up
         working-directory: src
         run: ./scripts/setup.sh
