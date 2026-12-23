@@ -27,6 +27,7 @@ impl Mux {
             false,
             None,
             None,
+            None,
             AgentReportOrigin::Direct,
             None,
             None,
@@ -46,6 +47,7 @@ impl Mux {
         sequence_lock_held: bool,
         hook_state: Option<crate::workspace_registry::AgentHookProjectionState>,
         journal_sequence: Option<u64>,
+        blocked_kind: Option<&'static str>,
         origin: AgentReportOrigin,
         agent_adapter: Option<String>,
         notification: Option<notifications::StagedNotification>,
@@ -74,6 +76,7 @@ impl Mux {
                 sequence_lock_held,
                 hook_state.as_ref(),
                 journal_sequence,
+                blocked_kind,
                 origin,
                 agent_adapter,
                 &mut notification,
@@ -125,6 +128,7 @@ impl Mux {
             false,
             None,
             None,
+            None,
             AgentReportOrigin::Direct,
             None,
             &mut None,
@@ -156,6 +160,7 @@ impl Mux {
         sequence_lock_held: bool,
         hook_state: Option<&crate::workspace_registry::AgentHookProjectionState>,
         journal_sequence: Option<u64>,
+        blocked_kind: Option<&'static str>,
         origin: AgentReportOrigin,
         agent_adapter: Option<String>,
         notification: &mut Option<notifications::StagedNotification>,
@@ -323,6 +328,10 @@ impl Mux {
             .map(|existing| existing.since_ms);
         let was_blocked =
             records.get(&terminal_id).is_some_and(|existing| existing.state == AgentState::Blocked);
+        // A report that names no kind (a screen's, a socket's) keeps the one a hook gave.
+        let blocked_kind = blocked_kind
+            .or_else(|| records.get(&terminal_id).and_then(|existing| existing.blocked_kind))
+            .filter(|_| agent_state == AgentState::Blocked);
         let record = match records.get(&terminal_id) {
             Some(existing) if socket_report_ignored => existing.clone(),
             None if socket_report_ignored => match durable_stronger {
@@ -340,6 +349,7 @@ impl Mux {
                     agent_session_id: existing.agent_session_id,
                     updated_at_ms: existing.updated_at_ms,
                     since_ms: existing.updated_at_ms,
+                    blocked_kind: None,
                 },
                 None => TerminalAgentRecord {
                     state: agent_state,
@@ -349,6 +359,7 @@ impl Mux {
                     agent_session_id,
                     updated_at_ms: now,
                     since_ms: now,
+                    blocked_kind,
                 },
             },
             _ => TerminalAgentRecord {
@@ -359,6 +370,7 @@ impl Mux {
                 agent_session_id,
                 updated_at_ms: now,
                 since_ms: kept_since.unwrap_or(now),
+                blocked_kind,
             },
         };
         // A socket report that is intentionally ignored by the hook-owned
@@ -488,6 +500,7 @@ impl Mux {
             updated_at_ms: record.updated_at_ms,
             since_ms: record.since_ms,
             last_prompt: None,
+            blocked_kind: record.blocked_kind,
         };
         if matches!(agent.state, AgentState::Done) {
             self.forget_agent_prompt(&agent.terminal_id);
@@ -518,6 +531,7 @@ impl Mux {
                 updated_at_ms: agent.updated_at_ms,
                 since_ms: agent.since_ms,
                 last_prompt: agent.last_prompt.clone(),
+                blocked_kind: agent.blocked_kind.map(Arc::from),
             });
             if matches!(agent.state, AgentState::Idle | AgentState::Done) {
                 self.clear_agent_presence(&agent.terminal_id, agent.surface);
@@ -603,13 +617,13 @@ impl Mux {
     ) -> Vec<AgentRecord> {
         let entries =
             self.agent_roster.lock().unwrap_or_else(PoisonError::into_inner).roster.entries.clone();
-        let agent_session_ids = self
+        let live = self
             .agent_records
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .iter()
-            .filter_map(|(terminal_id, record)| {
-                Some((terminal_id.clone(), record.agent_session_id.clone()?))
+            .map(|(terminal_id, record)| {
+                (terminal_id.clone(), (record.agent_session_id.clone(), record.blocked_kind))
             })
             .collect::<HashMap<_, _>>();
         let prompts = self.agent_prompts.lock().unwrap().prompts.clone();
@@ -636,7 +650,11 @@ impl Mux {
                     .get(&terminal_id)
                     .and_then(|prompt| crate::agent_hooks::live_prompt_text(prompt))
                     .map(Arc::from);
-                let agent_session_id = agent_session_ids.get(&terminal_id).cloned();
+                let (agent_session_id, blocked_kind) =
+                    live.get(&terminal_id).cloned().unwrap_or_default();
+                // The roster folds after the record: it can still hold the state before.
+                let blocked_kind =
+                    blocked_kind.filter(|_| entry.agent_state() == AgentState::Blocked);
                 Some(AgentRecord {
                     surface: representative,
                     terminal_id,
@@ -648,6 +666,7 @@ impl Mux {
                     updated_at_ms: entry.updated_at_ms,
                     since_ms,
                     last_prompt,
+                    blocked_kind,
                 })
             })
             .collect::<Vec<_>>();
@@ -699,6 +718,7 @@ impl Mux {
                 agent_session_id: None,
                 updated_at_ms: now,
                 since_ms: now,
+                blocked_kind: None,
             },
         );
     }

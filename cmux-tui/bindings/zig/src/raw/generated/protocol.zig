@@ -7,7 +7,7 @@ const client_runtime = @import("../client.zig");
 
 pub const schema_version: u16 = 2;
 pub const mux_protocol: u16 = 12;
-pub const ir_sha256 = "075588b7b320e7803c1a67dc7e8b8f1759dd222094ceb0a32d6ea0b2ea59fbb8";
+pub const ir_sha256 = "726365484d4f360b75ee58598fc23ab018b69ba53f331d72a178f5b54130f6c3";
 
 pub const ActivitySnapshot = struct {
     attached_clients: u32,
@@ -61,6 +61,8 @@ pub const AgentRecord = struct {
     agent: wire.Field([]const u8) = .absent,
     /// The harness's own session id that the agent's hooks reported (`claude`, `codex` session ids), checked to `[A-Za-z0-9._:-]` and at most 256 bytes; null when no hook reported one or it isn't portable (a session-less adapter's local token). Hook reports keep `session` for a human label, so clients find a terminal's agent session by this.
     agent_session_id: wire.Field([]const u8) = .absent,
+    /// What a `blocked` agent waits on: `permission`, `question`, `plan` or `error`; other values can come later. Kept in daemon memory only; null when the agent is not blocked or no hook said what it waits on. Absent from older senders. Read null, absent and other values as unknown.
+    blocked_kind: wire.Field([]const u8) = .absent,
     /// The terminal agent's last prompt (at most 200 characters), kept in daemon memory only: never journaled or persisted; null when none since the agent started or the daemon restarted.
     last_prompt: wire.Field([]const u8) = .absent,
     session: wire.Nullable([]const u8),
@@ -11967,6 +11969,8 @@ pub const AgentChangedEvent = struct {
     agent: wire.Field([]const u8) = .absent,
     /// The harness's own session id that the agent's hooks reported (`claude`, `codex` session ids), checked to `[A-Za-z0-9._:-]` and at most 256 bytes; null when no hook reported one or it isn't portable (a session-less adapter's local token). Hook reports keep `session` for a human label, so clients find a terminal's agent session by this.
     agent_session_id: wire.Field([]const u8) = .absent,
+    /// What a `blocked` agent waits on: `permission`, `question`, `plan` or `error`; other values can come later. Kept in daemon memory only; null when the agent is not blocked or no hook said what it waits on. Absent from older senders. Read null, absent and other values as unknown.
+    blocked_kind: wire.Field([]const u8) = .absent,
     event: []const u8,
     /// The terminal agent's last prompt (at most 200 characters), kept in daemon memory only: never journaled or persisted; null when none since the agent started or the daemon restarted.
     last_prompt: wire.Field([]const u8) = .absent,

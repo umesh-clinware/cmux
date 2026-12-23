@@ -14,7 +14,7 @@
 namespace cmux::raw {
 
 inline constexpr std::uint32_t kMuxProtocolVersion = 12U;
-inline constexpr std::string_view kProtocolIrSha256 = "075588b7b320e7803c1a67dc7e8b8f1759dd222094ceb0a32d6ea0b2ea59fbb8";
+inline constexpr std::string_view kProtocolIrSha256 = "726365484d4f360b75ee58598fc23ab018b69ba53f331d72a178f5b54130f6c3";
 
 struct ActivitySnapshot;
 struct ActivitySubscribeResult;
@@ -886,6 +886,7 @@ enum class AgentState {
 struct AgentChangedEvent {
     Field<std::string> agent{};
     Field<std::string> agent_session_id{};
+    Field<std::string> blocked_kind{};
     Field<std::string> last_prompt{};
     std::optional<std::string> session{};
     std::optional<std::uint64_t> since_ms{};
@@ -961,6 +962,7 @@ struct AgentPresenceChangedEvent {
 struct AgentRecord {
     Field<std::string> agent{};
     Field<std::string> agent_session_id{};
+    Field<std::string> blocked_kind{};
     Field<std::string> last_prompt{};
     std::optional<std::string> session{};
     std::optional<std::uint64_t> since_ms{};

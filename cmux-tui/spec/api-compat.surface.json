@@ -53,6 +53,10 @@
         "ty": "string",
         "nullable": true
       },
+      "/blocked_kind": {
+        "ty": "string",
+        "nullable": true
+      },
       "/event": {
         "ty": "literal",
         "required": true,
@@ -24514,6 +24518,10 @@
         "nullable": true
       },
       "/data/agents/*/agent_session_id": {
+        "ty": "string",
+        "nullable": true
+      },
+      "/data/agents/*/blocked_kind": {
         "ty": "string",
         "nullable": true
       },

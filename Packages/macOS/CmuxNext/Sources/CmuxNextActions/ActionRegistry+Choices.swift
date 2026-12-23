@@ -41,7 +41,7 @@ extension ActionRegistry {
         }
         if argument.suggestions != nil {
             // The full list, with type-to-search, in the palette.
-            submenu.addItem(.separator())
+            if !cases.isEmpty { submenu.addItem(.separator()) }
             let more = NSMenuItem(title: ActionSuggestionsStrings.more, action: #selector(ActionMenuTarget.performAction(_:)), keyEquivalent: "")
             more.target = menuTarget
             more.representedObject = ActionMenuPayload(id: descriptor.id, target: target)

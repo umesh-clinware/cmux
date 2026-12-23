@@ -289,6 +289,7 @@ fn agent_json(record: &AgentRecord, status: Option<crate::AgentStatus>) -> Value
         "updated_at_ms": record.updated_at_ms,
         "since_ms": record.since_ms,
         "last_prompt": record.last_prompt.as_deref(),
+        "blocked_kind": record.blocked_kind,
     })
 }
 

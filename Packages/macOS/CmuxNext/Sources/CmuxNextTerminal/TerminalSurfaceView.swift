@@ -436,9 +436,9 @@ public final class TerminalSurfaceView: NSView {
         }
     }
 
-    /// `size` in this view's backing pixels: AppKit's conversion, or ``backingScaleOverride``'s.
-    private func toBacking(_ size: NSSize) -> NSSize {
-        guard let scale = backingScaleOverride else { return convertToBacking(size) }
+    /// `size` in pixels at the display's scale: `convertToBacking` also applies a scaled superview's zoom (a grid card).
+    func toBacking(_ size: NSSize) -> NSSize {
+        let scale = resolvedBackingScale
         return NSSize(width: size.width * scale, height: size.height * scale)
     }
 
@@ -624,8 +624,8 @@ public final class TerminalSurfaceView: NSView {
     var cellPointSize: CGSize {
         guard let surface else { return CGSize(width: 8, height: 16) }
         let size = ghostty_surface_size(surface)
-        let backing = convertFromBacking(NSSize(width: Int(size.cell_width_px), height: Int(size.cell_height_px)))
-        return CGSize(width: max(backing.width, 1), height: max(backing.height, 1))
+        let scale = resolvedBackingScale
+        return CGSize(width: max(CGFloat(size.cell_width_px) / scale, 1), height: max(CGFloat(size.cell_height_px) / scale, 1))
     }
 
     // MARK: Occlusion

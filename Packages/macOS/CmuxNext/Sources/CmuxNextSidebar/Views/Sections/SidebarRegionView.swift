@@ -511,8 +511,14 @@ final class SidebarRegionView: NSView {
         }
         addSubview(view)
         itemViews[id] = view
-        // A client-only item (What's New) only opens: no drag, no menu.
-        guard !id.isTransient else { return view }
+        // A client-only item only opens: no drag, and its own menu (a grid's row) or else the band's.
+        guard !id.isTransient else {
+            view.onContextMenu = { [weak self] event, view in
+                guard let menu = self?.contextMenuProvider?(.layoutItem(id)) ?? self?.menu(for: event) else { return }
+                NSMenu.popUpContextMenu(menu.withoutSystemItems(), with: event, for: view)
+            }
+            return view
+        }
         view.onDragged = { [weak self] start, event in self?.dragMoved(.item(id), from: start, event) ?? false }
         view.onDragEnded = { [weak self] point in self?.finishDrag(at: point) }
         view.onRemove = { [weak self] in self?.onRemoveItem?(id) }

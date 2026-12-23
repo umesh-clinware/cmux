@@ -41,6 +41,8 @@ import Testing
                 if placement.style == .choices {
                     let hasChoices = descriptor.arguments.contains {
                         ActionRegistry.menuChoices($0) != nil || ActionTargetChoices.kind(of: $0, in: descriptor) != nil
+                            // Live choices alone (Add to Grid) are none for a person with no grid: a trailer keeps the submenu.
+                            || ($0.suggestions?.source.isEmpty == false && ContextMenuEssentials.choiceTrailers[descriptor.id] != nil)
                     }
                     #expect(hasChoices, "\(id): choices needs an argument with menu choices")
                 }
@@ -109,7 +111,10 @@ import Testing
                 }
                 continue
             }
-            #expect(shown == placed, "\(context): shown-only \(shown.subtracting(placed)), placed-only \(placed.subtracting(shown))")
+            // A choices row's trailer (Add to Grid's New Grid) comes with the row, not from a placement of its own.
+            let choices = placedAll.filter { $0.surfacePlan.contextMenus.contains { $0.context == context && $0.style == .choices } }
+            let trailers = Set(choices.compactMap { ContextMenuEssentials.choiceTrailers[$0.id] })
+            #expect(shown == placed.union(trailers), "\(context): shown-only \(shown.subtracting(placed)), placed-only \(placed.subtracting(shown))")
             #expect(!shown.isEmpty, "\(context) menu is empty")
         }
     }
@@ -142,9 +147,9 @@ import Testing
                 }
             }
             // The tab menu has no More ▸ dumpster and includes conditional rows (reloadTab, toggleTabAudioMute,
-            // terminal.connectedDevices, tabGroup.removeTab) that never all show at once (at most 11-12 visible).
+            // terminal.connectedDevices, tabGroup.removeTab) that never all show at once (at most 12-13 visible).
             // The workspace row's also has Archive above Close and Mark as Read or Unread (one of the two, #44931).
-            let cap = context == .tab ? 15 : context == .workspaceRow ? 14 : context == .terminalSelection ? 13 : 12
+            let cap = context == .tab ? 16 : context == .workspaceRow ? 15 : context == .terminalSelection ? 13 : 12
             // Rows of which the App shows one (Mark as Read or Unread) count once.
             let shown = ContextMenuEssentials.shownRowCount(rows.compactMap { entry -> String? in if case .action(let id) = entry { id.rawValue } else { "" } })
             if !Self.countedAtItsBuilder.contains(context) {

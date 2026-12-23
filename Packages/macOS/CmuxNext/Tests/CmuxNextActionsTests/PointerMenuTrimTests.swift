@@ -34,6 +34,7 @@ struct PointerMenuTrimTests {
         if ActionCatalog.all.contains(where: { $0.id == "terminal.connectedDevices" }) {
             retained.insert("terminal.connectedDevices")
         }
+        if ActionCatalog.all.contains(where: { $0.id == "grid.add" }) { retained.insert("grid.add") }
         #expect(shown == retained)
         for id in Self.tabTrimmed {
             let descriptor = try #require(ActionCatalog.all.first { $0.id == id })

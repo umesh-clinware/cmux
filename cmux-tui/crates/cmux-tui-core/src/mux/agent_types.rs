@@ -175,6 +175,20 @@ pub struct AgentRecord {
     pub since_ms: u64,
     /// The agent's last prompt, memory only (`agent_prompts.rs`).
     pub last_prompt: Option<Arc<str>>,
+    /// What a `Blocked` agent waits on, memory only (`blocked_kind_for_hook`). `None` when no
+    /// hook said so: a screen or socket report, or a daemon restart since.
+    pub blocked_kind: Option<&'static str>,
+}
+
+/// What an agent that hook journal `kind` blocks waits on; `None` for a kind that blocks nothing.
+pub(super) fn blocked_kind_for_hook(kind: &str) -> Option<&'static str> {
+    Some(match kind {
+        "agent.approval.requested" => "permission",
+        "agent.question.requested" => "question",
+        "agent.plan_review.requested" => "plan",
+        "agent.error.reported" => "error",
+        _ => return None,
+    })
 }
 
 /// Longest hook session id published for resume. Claude session ids are
@@ -219,6 +233,8 @@ pub(super) struct TerminalAgentRecord {
     pub(super) updated_at_ms: u64,
     /// When the record entered `state` (Unix ms); see `AgentRecord::since_ms`.
     pub(super) since_ms: u64,
+    /// See `AgentRecord::blocked_kind`; never part of the durable projection.
+    pub(super) blocked_kind: Option<&'static str>,
 }
 
 /// Who initiated an agent projection commit: a direct socket/SDK report

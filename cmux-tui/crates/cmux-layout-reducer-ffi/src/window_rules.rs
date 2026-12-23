@@ -11,6 +11,8 @@ use crate::ERR_INVALID;
 
 #[path = "window_rules_desktop.rs"]
 mod desktop;
+#[path = "window_rules_grid.rs"]
+mod grid;
 #[path = "window_rules_misc.rs"]
 mod misc;
 #[path = "window_rules_notify.rs"]
@@ -80,6 +82,8 @@ pub(crate) fn respond(operation: &[u8], request: &[u8]) -> Result<Vec<u8>, i32> 
         }
         // The smaller handlers' tables and refusals (notifications, history, remote, browser, files, appearance).
         operation if misc::handles(operation) => return misc::respond_misc(operation, request),
+        // Where a session grid's cards sit (cmux-window-rules `session_grid`).
+        b"window_grid_layout" => return grid::respond_grid(request),
         // Whether closing these tabs together earns the undo toast.
         b"window_close_toast" => {
             let request: Toasting = read(request)?;

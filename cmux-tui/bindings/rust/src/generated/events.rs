@@ -24,6 +24,9 @@ pub struct AgentChangedEvent {
     /// The harness's own session id that the agent's hooks reported (\`claude\`, \`codex\` session ids), checked to \`\[A-Za-z0-9._:-\]\` and at most 256 bytes; null when no hook reported one or it isn't portable (a session-less adapter's local token). Hook reports keep \`session\` for a human label, so clients find a terminal's agent session by this.
     #[serde(default, skip_serializing_if = "Optional::is_missing")]
     pub agent_session_id: Optional<String>,
+    /// What a \`blocked\` agent waits on: \`permission\`, \`question\`, \`plan\` or \`error\`; other values can come later. Kept in daemon memory only; null when the agent is not blocked or no hook said what it waits on. Absent from older senders. Read null, absent and other values as unknown.
+    #[serde(default, skip_serializing_if = "Optional::is_missing")]
+    pub blocked_kind: Optional<String>,
     /// The terminal agent's last prompt (at most 200 characters), kept in daemon memory only: never journaled or persisted; null when none since the agent started or the daemon restarted.
     #[serde(default, skip_serializing_if = "Optional::is_missing")]
     pub last_prompt: Optional<String>,

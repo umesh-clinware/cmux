@@ -25,7 +25,8 @@ nonisolated enum ContextMenuEssentials {
 
     /// A choices row that always ends with this action, so its submenu shows with no choices
     /// too: Move to Group lists the groups, then New Group.
-    static let choiceTrailers: [ActionID: ActionID] = ["moveWorkspaceToGroup": "workspace.moveToNewGroup", "tabGroup.addTab": "tabGroup.create"]
+    static let choiceTrailers: [ActionID: ActionID] = ["moveWorkspaceToGroup": "workspace.moveToNewGroup", "tabGroup.addTab": "tabGroup.create",
+                                                       "grid.add": "grid.new"]
 
     /// Top-level rows of which a menu shows one for its target: the App hides the other
     /// (`ActionTargetVisibility.showOne`). Mark Workspace as Read shows on a row with an unread dot,
@@ -63,7 +64,7 @@ nonisolated enum ContextMenuEssentials {
                                   .action("palette.markWorkspaceUnread"), .action("workspace.duplicate"),
                                   .action("notifications.dismissHighlight")],
                             group: [.choices("moveWorkspaceToGroup"), .choices("workspace.moveToSpace"), .action("groupSelectedWorkspaces"),
-                                    .action("removeWorkspaceFromGroup")],
+                                    .action("removeWorkspaceFromGroup"), .choices("grid.add")],
                             close: ["workspace.toggleArchive", "closeWorkspace"],
                             beforeMore: [.action("palette.copyWorkspaceLink")], more: workspaceMore),
         // Menu Redesign: concise tab menu with no Copy ▸ IDs, no 12-direction Move ▸, and no More ▸
@@ -74,7 +75,8 @@ nonisolated enum ContextMenuEssentials {
                          .separator,
                          .action("duplicateTab"), .action("reloadTab"), .action("renameTab"),
                          .action("palette.toggleTabPin"), .action("toggleTabAudioMute"), .action("terminal.connectedDevices")],
-                   group: [.action("tabGroup.create"), .choices("tabGroup.addTab"), .action("tabGroup.removeTab"), .action("tab.moveToNewWindow")],
+                   group: [.action("tabGroup.create"), .choices("tabGroup.addTab"), .action("tabGroup.removeTab"), .action("tab.moveToNewWindow"),
+                           .choices("grid.add")],
                    close: ["closeTab", "closeOtherTabsInPane", "closeTabsToRight"],
                    beforeMore: [.action("palette.copySurfaceLink")], more: []),
         // Menu Redesign: 7 everyday pane rows with no 40-row New ▸ matrix, no Split Left/Up, no

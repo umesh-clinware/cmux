@@ -43,10 +43,11 @@ import os
 nonisolated final class DaemonTerminalIO: TerminalIO {
     struct Target: Sendable {
         var attachment: TerminalAttachment.Target
-        var initialSize: CellSize
+        /// Nil (with no ``targetSize``): a passive view, which never sizes the terminal.
+        var initialSize: CellSize?
         var targetSize: CellSize?
         var cursorDefault: TerminalCursorDefault = .ghostty
-        init(attachment: TerminalAttachment.Target, initialSize: CellSize, targetSize: CellSize? = nil, cursorDefault: TerminalCursorDefault = .ghostty) {
+        init(attachment: TerminalAttachment.Target, initialSize: CellSize?, targetSize: CellSize? = nil, cursorDefault: TerminalCursorDefault = .ghostty) {
             (self.attachment, self.initialSize, self.targetSize, self.cursorDefault) = (attachment, initialSize, targetSize, cursorDefault)
         }
     }
@@ -62,6 +63,9 @@ nonisolated final class DaemonTerminalIO: TerminalIO {
     private let burstTrace: BurstTrace?
     /// The app's grid sender (`AppServices.resizes`): a view's grid now, one in flight.
     private let resizes: ResizeCoordinator
+    /// The view shows the terminal at whatever size it has: it attaches with no size and sends none.
+    private let isPassive: Bool
+    private let logger = Logger(subsystem: "com.cmuxterm.app.next", category: "app.terminal")
     let predictsEcho: Bool // the shell runs on another machine (a Cloud machine's daemon): keys show before their echo
     /// The id of the terminal still being created whose keys go to the daemon by id, nil otherwise.
     var creatingTerminalID: String? { creatingInput?.terminalID }
@@ -84,7 +88,8 @@ nonisolated final class DaemonTerminalIO: TerminalIO {
                                                 policyBlocked: policyBlocked, endpoint: endpoint)
         self.fileTransfer = fileTransfer
         probeSurface = target.attachment.surface.rawValue
-        let logger = Logger(subsystem: "com.cmuxterm.app.next", category: "app.terminal")
+        isPassive = target.initialSize == nil && target.targetSize == nil
+        let logger = logger
         let surface = target.attachment.surface.rawValue
         let claimsOnAttach = target.targetSize != nil && target.attachment.surface != TerminalAttachment.unresolvedSurface
         let driver = TerminalAttachDriver<TerminalAttachment>(
@@ -216,7 +221,12 @@ nonisolated final class DaemonTerminalIO: TerminalIO {
     }
 
     /// Called by `ResizeCoordinator` once the size settled.
-    @MainActor func applySettled(_ size: CellSize) { driver.resize(size) }
+    @MainActor func applySettled(_ size: CellSize) {
+        guard !isPassive else {
+            return logger.warning("dropped grid \(size.cols)x\(size.rows) from a passive view of surface \(self.probeSurface)")
+        }
+        driver.resize(size)
+    }
 
     @MainActor var awaitsEcho: Bool { !driver.machine.echoesDue.isEmpty }
 

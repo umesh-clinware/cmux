@@ -60,7 +60,7 @@ extension TerminalSurfaceView: PaneMotionTargeting {
             updateReflowPreview()
             return .top
         }
-        let pixels = convertToBacking(size)
+        let pixels = toBacking(size)
         var columns: UInt16 = 0
         var rows: UInt16 = 0
         guard pixels.width >= 1, pixels.height >= 1,
@@ -77,7 +77,7 @@ extension TerminalSurfaceView: PaneMotionTargeting {
     /// Edge the surface's kept frame rides during a snapped vertical resize to `size` (zoom/unzoom/close).
     func motionAnchor(for size: NSSize) -> PaneMotionAnchor {
         guard let surface, abs(size.height - bounds.height) > 0.5 else { return .top }
-        let pixels = convertToBacking(size)
+        let pixels = toBacking(size)
         var columns: UInt16 = 0, rows: UInt16 = 0
         guard pixels.width >= 1, pixels.height >= 1,
               ghostty_surface_fit_grid(surface, UInt32(pixels.width), UInt32(pixels.height), &columns, &rows)

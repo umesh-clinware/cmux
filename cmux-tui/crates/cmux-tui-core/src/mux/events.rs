@@ -81,6 +81,8 @@ pub enum MuxEvent {
         since_ms: u64,
         /// The agent's last prompt (at most 200 characters), memory only.
         last_prompt: Option<Arc<str>>,
+        /// What a blocked agent waits on (`permission`, `question`, `plan`, `error`), memory only.
+        blocked_kind: Option<Arc<str>>,
     },
     /// What the agent in one surface's terminal is touching now; `None`
     /// clears it (`agent-presence-v1`).

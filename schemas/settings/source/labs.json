@@ -447,6 +447,29 @@
             "gmail",
             "mcp"
           ]
+        },
+        {
+          "key": "labs.sessionGrid",
+          "note": "Session grids: pages of live, scaled-down cards of terminals from many workspaces, their sidebar rows and the grid.* actions. Off by default while the view is being shaped; off hides all of it and keeps the stored grids.",
+          "title": {
+            "key": "settings.labs.sessionGrid",
+            "text": "Session Grids"
+          },
+          "help": {
+            "key": "settings.labs.sessionGrid.help",
+            "text": "Show live terminals from many workspaces side by side on one page. Still being shaped."
+          },
+          "kind": "toggle",
+          "default": false,
+          "keywords": [
+            "labs",
+            "grid",
+            "session",
+            "terminals",
+            "cards",
+            "overview",
+            "monitor"
+          ]
         }
       ]
     }

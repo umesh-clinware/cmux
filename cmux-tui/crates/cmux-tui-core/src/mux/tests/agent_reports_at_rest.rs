@@ -229,3 +229,23 @@ fn equal_agent_reports_control_a_new_state_appends_its_row() {
     drop(mux);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// A socket report that a hook's record ignores answers with that record, its kind included.
+#[test]
+fn an_ignored_socket_report_keeps_what_the_hook_blocked_on() {
+    let mux = test_mux();
+    let surface = mux.new_workspace(None, None).unwrap();
+    let terminal = surface.terminal_public_id().cloned().unwrap();
+    let hook = crate::agent_hooks::agent_hook_journal_ingress(
+        "claude",
+        "PermissionRequest",
+        Some(terminal.as_str()),
+        serde_json::json!({"session_id":"at-rest-kind", "tool_name":"Bash"}),
+    )
+    .unwrap();
+    mux.append_journal_ingress(&hook, "test", "at-rest-kind-1").unwrap();
+
+    let record =
+        mux.report_agent(surface.id, AgentState::Working, AgentSource::Socket, None).unwrap();
+    assert_eq!((record.state, record.blocked_kind), (AgentState::Blocked, Some("permission")));
+}

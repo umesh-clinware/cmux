@@ -78,6 +78,8 @@ type AgentChangedEvent struct {
 	Agent Presence[string] `json:"-"`
 	// The harness's own session id that the agent's hooks reported (`claude`, `codex` session ids), checked to `[A-Za-z0-9._:-]` and at most 256 bytes; null when no hook reported one or it isn't portable (a session-less adapter's local token). Hook reports keep `session` for a human label, so clients find a terminal's agent session by this.
 	AgentSessionID Presence[string] `json:"-"`
+	// What a `blocked` agent waits on: `permission`, `question`, `plan` or `error`; other values can come later. Kept in daemon memory only; null when the agent is not blocked or no hook said what it waits on. Absent from older senders. Read null, absent and other values as unknown.
+	BlockedKind Presence[string] `json:"-"`
 	// The terminal agent's last prompt (at most 200 characters), kept in daemon memory only: never journaled or persisted; null when none since the agent started or the daemon restarted.
 	LastPrompt Presence[string]         `json:"-"`
 	Session    RequiredNullable[string] `json:"-"`
@@ -125,6 +127,18 @@ func (value AgentChangedEvent) MarshalJSON() ([]byte, error) {
 		}
 		object["agent_session_id"] = encodedField
 	}
+	if value.BlockedKind.IsAbsent() {
+		delete(object, "blocked_kind")
+	} else if value.BlockedKind.IsNull() {
+		object["blocked_kind"] = json.RawMessage("null")
+	} else {
+		fieldValue, _ := value.BlockedKind.Get()
+		encodedField, err := json.Marshal(fieldValue)
+		if err != nil {
+			return nil, fmt.Errorf("encode AgentChangedEvent.BlockedKind: %w", err)
+		}
+		object["blocked_kind"] = encodedField
+	}
 	if value.LastPrompt.IsAbsent() {
 		delete(object, "last_prompt")
 	} else if value.LastPrompt.IsNull() {
@@ -160,6 +174,7 @@ func (value *AgentChangedEvent) UnmarshalJSON(data []byte) error {
 	var fields struct {
 		Agent          Presence[string]            `json:"agent"`
 		AgentSessionID Presence[string]            `json:"agent_session_id"`
+		BlockedKind    Presence[string]            `json:"blocked_kind"`
 		LastPrompt     Presence[string]            `json:"last_prompt"`
 		Session        RequiredNullable[string]    `json:"session"`
 		SinceMs        optionalNonNullJSON[uint64] `json:"since_ms"`
@@ -176,6 +191,7 @@ func (value *AgentChangedEvent) UnmarshalJSON(data []byte) error {
 	var decoded wire
 	decoded.Agent = fields.Agent
 	decoded.AgentSessionID = fields.AgentSessionID
+	decoded.BlockedKind = fields.BlockedKind
 	decoded.LastPrompt = fields.LastPrompt
 	if !fields.Session.IsSet() {
 		return fmt.Errorf("decode AgentChangedEvent: required field session is missing")

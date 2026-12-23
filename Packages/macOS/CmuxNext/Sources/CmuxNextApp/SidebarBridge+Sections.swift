@@ -150,7 +150,9 @@ extension SidebarBridge {
     }
 
     /// The right-click menu of a layout item: Hide only on app items. An item in Pinned leads with Unpin (Leo 2026-11-29: "there also needs to be the option to unpin").
+    /// A client-only item has none of these rows: a grid's row has its own menu, the others no menu.
     func layoutItemMenu(_ id: LayoutItemID) -> NSMenu? {
+        if id.isTransient { return SessionGridSidebarItems.menu(for: id, registry: services.registry) }
         let tile = model.layout.item(id), item = tile ?? model.listedItem(id), target = ActionTargetRef(kind: .sidebarItem, id: id.rawValue)
         let pinned = model.layout.section(SidebarLayoutDocument.pinnedSectionID)?.items.contains(where: { $0.id == id }) == true
         let isChief = item.map { SidebarTransientItem.chiefAnchors.contains($0.ref) } == true

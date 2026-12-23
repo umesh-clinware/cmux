@@ -1,6 +1,7 @@
 //! Agent hook records and the agent roster: applying hook records, folding the roster, reconciling roster projections, and report echoes.
 
 use super::agent_notification_delivery::{AgentEvent, Delivery};
+use super::agent_types::blocked_kind_for_hook;
 use super::*;
 
 // The roster's one owner thread: every fold and snapshot save runs there.
@@ -339,6 +340,7 @@ impl Mux {
             true,
             Some(hook_state),
             Some(sequence),
+            blocked_kind_for_hook(&ingress.kind),
             AgentReportOrigin::RosterFold,
             agent_provider_identity(ingress),
             staged,
@@ -1028,6 +1030,7 @@ impl Mux {
             sequence_lock_held,
             None,
             None,
+            None,
             AgentReportOrigin::RosterFold,
             agent_adapter,
             &mut None,
@@ -1081,6 +1084,7 @@ impl Mux {
             Some(format!("cmux-hook-ended:{sequence}")),
             true,
             Some(hook_state),
+            None,
             None,
             AgentReportOrigin::RosterFold,
             None,

@@ -2315,14 +2315,15 @@ object{
   agent_session_id?:string|null,
   updated_at_ms:uint64,
   since_ms?:uint64,
-  last_prompt?:string|null
+  last_prompt?:string|null,
+  blocked_kind?:string|null
 }
 ```
 
 `last_prompt` is the agent's last prompt (at most 200 characters, memory only; see
 `list-agents`). `surface` and `terminal_id` are those of `list-agents`: the terminal's first
 tab placement and its public id. `agent_session_id` is the harness's own session id its hooks reported
-(see `list-agents`).
+(see `list-agents`). `blocked_kind` is what a blocked agent waits on (see `list-agents`).
 
 Meaning: The current agent state for a surface changed. `agent` is the
 adapter identity when the producer knows it. `since_ms` is when the agent

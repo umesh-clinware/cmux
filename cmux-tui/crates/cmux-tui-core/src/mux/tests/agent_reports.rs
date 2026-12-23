@@ -790,3 +790,112 @@ fn agent_events_name_the_tab_a_reopened_terminal_shows_in() {
     assert_eq!(listed.len(), 1);
     assert_eq!(listed[0].surface, view, "list-agents and agent-changed name one surface");
 }
+
+fn append_client_hook(
+    mux: &Mux,
+    terminal_id: &TerminalPublicId,
+    event: &str,
+    tool: &str,
+    key: &str,
+) -> anyhow::Result<crate::JournalAppendCommit> {
+    let native = serde_json::json!({"session_id":"blocked-kind-session", "tool_name":tool});
+    mux.append_journal_ingress(&claude_hook(terminal_id, event, native), "test", key)
+}
+
+#[test]
+fn a_blocking_hook_says_what_the_agent_waits_on_until_it_moves_on() {
+    let mux = test_mux();
+    let surface = mux.new_workspace(None, None).unwrap();
+    let terminal_id = surface.terminal_public_id().cloned().unwrap();
+    let events = mux.subscribe();
+    let steps = [
+        ("SessionStart", "", "idle", None),
+        ("UserPromptSubmit", "", "working", None),
+        ("PermissionRequest", "Bash", "blocked", Some("permission")),
+        ("PreToolUse", "AskUserQuestion", "blocked", Some("question")),
+        ("PreToolUse", "ExitPlanMode", "blocked", Some("plan")),
+        ("PostToolUse", "ExitPlanMode", "working", None),
+        ("StopFailure", "", "blocked", Some("error")),
+        ("UserPromptSubmit", "", "working", None),
+        ("PermissionRequest", "Bash", "blocked", Some("permission")),
+        ("Stop", "", "idle", None),
+        ("UserPromptSubmit", "", "working", None),
+        ("PermissionRequest", "Bash", "blocked", Some("permission")),
+    ];
+    for (index, (event, tool, state, kind)) in steps.into_iter().enumerate() {
+        append_client_hook(&mux, &terminal_id, event, tool, &format!("kind-{index}")).unwrap();
+        let listed = settled(&mux).list_agents(Some(surface.id), None);
+        assert_eq!(
+            (listed[0].state.as_str(), listed[0].blocked_kind),
+            (state, kind),
+            "list-agents after step {index} ({event})"
+        );
+        let changed = events
+            .try_iter()
+            .filter_map(|event| match event {
+                MuxEvent::AgentChanged { state, blocked_kind, .. } => Some((state, blocked_kind)),
+                _ => None,
+            })
+            .last()
+            .expect("the hook publishes agent-changed");
+        assert_eq!(
+            (changed.0.as_ref(), changed.1.as_deref()),
+            (state, kind),
+            "agent-changed after step {index} ({event})"
+        );
+    }
+    let public = crate::resource_api::public_session_snapshot(&mux).unwrap()["agents"].clone();
+    assert!(!public.to_string().contains("blocked_kind"), "never in the projection: {public}");
+
+    append_client_hook(&mux, &terminal_id, "SessionEnd", "", "kind-end").unwrap();
+    let ended = events.try_iter().find_map(|event| match event {
+        MuxEvent::AgentChanged { state, blocked_kind, .. } => Some((state, blocked_kind)),
+        _ => None,
+    });
+    assert_eq!(ended, Some((Arc::from("done"), None)));
+    assert!(settled(&mux).list_agents(Some(surface.id), None).is_empty());
+}
+
+/// The terminal's next hook projects one whose own projection failed: it names the kind of the
+/// hook it projects, not its own.
+#[test]
+fn a_blocking_hook_the_next_one_projects_keeps_its_kind() {
+    let mux = test_mux();
+    let surface = mux.new_workspace(None, None).unwrap();
+    let terminal_id = surface.terminal_public_id().cloned().unwrap();
+    mux.set_resource_patch_failure_for_test(true);
+    append_client_hook(&mux, &terminal_id, "PreToolUse", "ExitPlanMode", "kind-1").unwrap();
+    mux.set_resource_patch_failure_for_test(false);
+    assert!(settled(&mux).agent_records.lock().unwrap().is_empty(), "setup: not projected");
+
+    append_client_hook(&mux, &terminal_id, "PreToolUse", "Read", "kind-2").unwrap();
+    let listed = settled(&mux).list_agents(None, None);
+    assert_eq!((listed[0].state, listed[0].blocked_kind), (AgentState::Blocked, Some("plan")));
+}
+
+/// A screen report names no kind: while the agent stays blocked, the hook's stands.
+#[test]
+fn a_blocked_report_with_no_kind_keeps_the_hooks_until_the_agent_moves_on() {
+    let mux = test_mux();
+    let surface = mux.new_workspace(None, None).unwrap();
+    let terminal_id = surface.terminal_public_id().cloned().unwrap();
+    append_client_hook(&mux, &terminal_id, "PermissionRequest", "Bash", "kind-1").unwrap();
+    let kinds = [AgentState::Blocked, AgentState::Working, AgentState::Blocked].map(|state| {
+        mux.report_agent(surface.id, state, AgentSource::Plugin, None).unwrap().blocked_kind
+    });
+    assert_eq!(kinds, [Some("permission"), None, None]);
+}
+
+#[test]
+fn a_failed_blocking_hook_append_leaves_no_kind_behind() {
+    let mux = test_mux();
+    let surface = mux.new_workspace(None, None).unwrap();
+    let terminal_id = surface.terminal_public_id().cloned().unwrap();
+    append_client_hook(&mux, &terminal_id, "UserPromptSubmit", "", "kind-1").unwrap();
+
+    // The key of another event: the journal refuses it.
+    let refused = append_client_hook(&mux, &terminal_id, "PermissionRequest", "Bash", "kind-1");
+    assert!(refused.is_err());
+    let listed = settled(&mux).list_agents(None, None);
+    assert_eq!((listed[0].state, listed[0].blocked_kind), (AgentState::Working, None));
+}

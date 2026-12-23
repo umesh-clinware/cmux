@@ -277,9 +277,10 @@ stays attached and stops counting; its same-size lease refreshes do not bring
 the claim back. The phone's own input or focus, a new size (rotation) or a
 new claim after a release counts again. So a phone that keeps claiming a
 terminal its person left (a page the app still counts as shown) never pins
-the Mac's grid past the person's next key. Only a phone that lists
-`host-grid-view-v1` yields; an older one keeps its ceiling, since a wider
-grid would garble it. This is a daemon rule (`terminal_sizing/handheld_yield.rs`),
+the Mac's grid past the person's next key. A Mac view that reported no size
+(a session grid's card) takes nothing back: it has no grid of its own. Only a
+phone that lists `host-grid-view-v1` yields; an older one keeps its ceiling,
+since a wider grid would garble it. This is a daemon rule (`terminal_sizing/handheld_yield.rs`),
 like the agent layout hold: the engine sees the yielded view without a
 viewport, and the fixtures do not change.
 

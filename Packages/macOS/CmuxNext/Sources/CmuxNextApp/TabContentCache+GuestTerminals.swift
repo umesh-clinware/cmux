@@ -11,18 +11,22 @@ import CmuxNextTerminal
 /// that shows it owns it (`PaneController.guestTerminal`): it is made when the pane shows the tab
 /// and closed when the pane shows another tab or goes. It never enters the ledger, so it can never
 /// take the surface of the window that owns the workspace.
+///
+/// A passive guest (a grid card) only looks: it attaches with no size and never claims, so the
+/// terminal keeps its columns and rows whatever size the card has. The daemon cannot pause it
+/// (a view with no size has none to give up), so its owner closes it when it leaves the screen.
 extension TabContentCache {
     /// A new view of `tab`'s terminal, attached over `daemon`. `visible`: its pane is on screen.
-    func guestTerminal(for tab: TabModel, daemon: DaemonService, visible: Bool,
+    func guestTerminal(for tab: TabModel, daemon: DaemonService, visible: Bool, passive: Bool = false,
                        targetSize: CellSize? = nil, initialFrame: NSRect? = nil, initialScale: CGFloat? = nil) -> TerminalEntry {
         let attach = TerminalAttachment.Target(surface: tab.surface, terminalResourceID: tab.terminalResourceID,
                                                generation: daemon.store.generation)
-        let target = DaemonTerminalIO.Target(attachment: attach, initialSize: targetSize ?? tab.size ?? CellSize(cols: 80, rows: 24),
-                                             targetSize: visible ? targetSize : nil, cursorDefault: .user)
+        let target = DaemonTerminalIO.Target(attachment: attach, initialSize: passive ? nil : targetSize ?? tab.size ?? CellSize(cols: 80, rows: 24),
+                                             targetSize: visible && !passive ? targetSize : nil, cursorDefault: .user)
         let io = DaemonTerminalIO(target: target, resizes: resizes, visible: visible, remoteShell: !daemon.isLocal,
                                   uploadsPasteboardFiles: daemon.machineID != "local", policyBlocked: daemon.policyBlock.check,
                                   endpoint: { try await daemon.endpoint() })
-        let session = makeSession(io: io, tab: tab, daemon: daemon, initialFrame: initialFrame, initialScale: initialScale)
+        let session = makeSession(io: io, tab: tab, daemon: daemon, passive: passive, initialFrame: initialFrame, initialScale: initialScale)
         session.showsTerminal(daemon.terminalIdentity(of: tab), carrying: nil)
         let entry = TerminalEntry(validity: daemon.terminalViewValidity(of: tab), session: session, io: io,
                                   store: daemon.store, surface: tab.surface)

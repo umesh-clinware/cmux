@@ -19,7 +19,10 @@ extension SidebarBridge {
         let priority = SidebarPriorityFeed(services: services).start(container.sidebarView, approvals: SidebarApprovals(environment: QuitAgents.environment(services)))
         let updateButton = SidebarCardFeed.followAvailableUpdate(container.sidebarView, updater: services.updater)
         let document: @MainActor @Sendable () -> SidebarDocStore? = { [weak services] in services?.sidebarDoc.store }
-        cardsObservation = SidebarCardFeed.start(model: model, updater: services.updater, window: state, document: document, registry: services.registry, settings: services.settings, asks: services.machineAsks, setup: services.onboarding.setupNotice, restoring: { [weak services] in services?.daemon.recovery.restoringCardText })
+        let grids: @MainActor @Sendable () -> [SidebarTransientItem] = { [weak services, weak state = state] in
+            services.map { SessionGridSidebarItems.rows($0.sessionGrids, registry: $0.registry, page: state?.page) } ?? []
+        }
+        cardsObservation = SidebarCardFeed.start(model: model, updater: services.updater, window: state, document: document, registry: services.registry, settings: services.settings, asks: services.machineAsks, setup: services.onboarding.setupNotice, restoring: { [weak services] in services?.daemon.recovery.restoringCardText }, additionalTopItems: grids)
             .cancelling(nowPlaying).cancelling(priority).cancelling(updateButton)
     }
 }

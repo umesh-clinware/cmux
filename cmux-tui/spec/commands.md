@@ -10938,7 +10938,8 @@ object{
     agent_session_id?: string|null,
     updated_at_ms: uint64,
     since_ms?: uint64,
-    last_prompt?: string|null
+    last_prompt?: string|null,
+    blocked_kind?: string|null
   }>
 }
 ```
@@ -10957,6 +10958,10 @@ agent session (a `cmux://agent` link) by this id.
 hook helper sends beside a turn-start event (`session.journal.append` `live_prompt`).
 The daemon keeps it in memory only: it is never journaled, persisted or logged, and a
 daemon restart, a closed terminal or an ended agent session forgets it.
+
+`blocked_kind` is what a `blocked` agent waits on: `permission`, `question`, `plan` or
+`error`. The daemon keeps it in memory only; it is null when the agent is not blocked or
+its hook named no kind.
 
 A finished or failed turn's last agent message rides the same way (`live_reply`), as do
 the error text of a failed tool or turn and, for `live_prompt`, the whole prompt: the hook

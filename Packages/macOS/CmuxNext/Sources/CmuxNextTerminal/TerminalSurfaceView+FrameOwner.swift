@@ -174,7 +174,7 @@ extension TerminalSurfaceView {
         frameOwnership.pendingAhead = nil
         guard !unshown, surface != nil, isShown, frameOwnership.inFlight == nil, size != bounds.size,
               size != frameOwnership.wanted?.size else { return }
-        let pixels = convertToBacking(size)
+        let pixels = toBacking(size)
         guard pixels.width >= 1, pixels.height >= 1 else { return }
         let replacing = frameOwnership.ahead != nil
         frameOwnership.ahead = size

@@ -162,9 +162,13 @@ fn top_level(rows: &[Row]) -> Vec<Entry> {
 /// A choices row that always ends with this action, so its submenu shows with no choices too:
 /// Move to Group lists the groups, then New Group; Add Tab to Group lists the tab groups it can
 /// join, then Add Tab to New Group, so a tab with no other group to join still opens it (Leo
-/// 2026-11-30, ask-19154153e8: "you cant group horizontal tabs. this seems like a miss").
-pub const CHOICE_TRAILERS: &[(&str, &str)] =
-    &[("moveWorkspaceToGroup", "workspace.moveToNewGroup"), ("tabGroup.addTab", "tabGroup.create")];
+/// 2026-11-30, ask-19154153e8: "you cant group horizontal tabs. this seems like a miss"); Add to
+/// Grid lists the grids, then New Grid.
+pub const CHOICE_TRAILERS: &[(&str, &str)] = &[
+    ("moveWorkspaceToGroup", "workspace.moveToNewGroup"),
+    ("tabGroup.addTab", "tabGroup.create"),
+    ("grid.add", "grid.new"),
+];
 
 /// The trailer of the choices row `id`, if it has one.
 pub fn choice_trailer(id: &str) -> Option<&'static str> {
@@ -266,7 +270,7 @@ pub const ESSENTIALS: &[(&str, Essentials)] = &[
                A("palette.markWorkspaceUnread"), A("workspace.duplicate"),
                A("notifications.dismissHighlight")],
         group: &[C("moveWorkspaceToGroup"), C("workspace.moveToSpace"), A("groupSelectedWorkspaces"),
-                 A("removeWorkspaceFromGroup")],
+                 A("removeWorkspaceFromGroup"), C("grid.add")],
         close: &["workspace.toggleArchive", "closeWorkspace"],
         tail: &[],
         before_more: &[A("palette.copyWorkspaceLink")],
@@ -279,7 +283,8 @@ pub const ESSENTIALS: &[(&str, Essentials)] = &[
         top: &[A("newTab.toRight"), A("palette.forkAgentConversation"),
                A("duplicateTab"), A("reloadTab"), A("renameTab"),
                A("palette.toggleTabPin"), A("toggleTabAudioMute"), A("terminal.connectedDevices")],
-        group: &[A("tabGroup.create"), C("tabGroup.addTab"), A("tabGroup.removeTab"), A("tab.moveToNewWindow")],
+        group: &[A("tabGroup.create"), C("tabGroup.addTab"), A("tabGroup.removeTab"), A("tab.moveToNewWindow"),
+                 C("grid.add")],
         close: &["closeTab", "closeOtherTabsInPane", "closeTabsToRight"],
         tail: &[],
         before_more: &[A("palette.copySurfaceLink")],

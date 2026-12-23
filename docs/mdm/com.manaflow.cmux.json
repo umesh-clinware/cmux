@@ -5586,6 +5586,12 @@
       "title" : "Go Back to Previous Build",
       "type" : "boolean"
     },
+    "labs.sessionGrid" : {
+      "default" : false,
+      "description" : "Show live terminals from many workspaces side by side on one page. Still being shaped.",
+      "title" : "Session Grids",
+      "type" : "boolean"
+    },
     "labs.teamCompute" : {
       "default" : false,
       "description" : "Show your team's compute allotment and each member's use in Settings > Cloud.",

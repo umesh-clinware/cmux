@@ -48,7 +48,7 @@ final class TopPageHost {
     func title(for route: TopPageRoute) -> String {
         switch route {
         case .home: HomeStrings.title
-        case .page(let id): services?.pages.provider(id)?.title ?? ""
+        case .page(let id): services.flatMap { TopPages.provider(id, services: $0) }?.title ?? ""
         }
     }
 
@@ -67,7 +67,7 @@ final class TopPageHost {
         guard let view = views.removeValue(forKey: route) else { return }
         if let page = view as? InternalPageView { page.removeFromSuperviewDetachingSubviews() } else { view.removeFromSuperview() } // not in a dealloc
         // The key goes first, so the provider no longer counts this page as open (`pageIsOpen`).
-        if case .page(let id) = route, let key = keys.removeValue(forKey: route) { services?.pages.provider(id)?.tabClosed(key) }
+        if case .page(let id) = route, let key = keys.removeValue(forKey: route), let services { TopPages.provider(id, services: services)?.tabClosed(key) }
     }
 
     /// The window closed: every page view goes, and providers forget them.

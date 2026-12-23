@@ -9,21 +9,21 @@ import Foundation
 // terminal view starts at its record's scale, and every font size change
 // (keyboard, menu, palette, CLI, the workspace-wide verbs) is saved there.
 extension TabContentCache {
-    /// A session for `tab` that follows its record's font scale.
-    func makeSession(io: any TerminalIO, tab: TabModel, daemon: DaemonService,
+    /// A session for `tab` that follows its record's font scale. `passive`: it never sizes the terminal or saves its zoom.
+    func makeSession(io: any TerminalIO, tab: TabModel, daemon: DaemonService, passive: Bool = false,
                      initialFrame: NSRect? = nil, initialScale: CGFloat? = nil) -> TerminalSession {
-        let session = TerminalSession(io: io, ownsGeometry: true, localEcho: localEcho,
+        let session = TerminalSession(io: io, ownsGeometry: !passive, localEcho: localEcho,
                                       historyFind: DaemonHistoryFind(daemon: daemon, surface: tab.surface),
                                       initialFrame: initialFrame, initialScale: initialScale)
         let key = tab.id
         if daemon.store.session.known {
             if daemon.store.servesStateResources, let zoom = tab.zoom { TerminalFontScale(session.surfaceView).apply(zoom) }
         } else {
-            session.closeCancels.append(applyFontScaleWhenKnown(tab: key, session: session, daemon: daemon))
+            session.closeCancels.append(applyFontScaleWhenKnown(tab: key, session: session, daemon: daemon, passive: passive))
         }
         TerminalFontScale(session.surfaceView).observe { [weak daemon, weak session] scale in
             guard let daemon else { return }
-            Self.saveFontScale(scale, tab: key, daemon: daemon)
+            if !passive { Self.saveFontScale(scale, tab: key, daemon: daemon) }
             // Ghostty handles Cmd+=/-/0 directly, so show the same transient readout
             // as the action/palette path when the changed terminal owns the key window.
             if let surfaceView = session?.surfaceView, surfaceView.window?.isKeyWindow == true, !surfaceView.isHiddenOrHasHiddenAncestor {
@@ -37,15 +37,15 @@ extension TabContentCache {
     /// swapped it, cx-1bauj) its record's scale once the session stream's first snapshot arrives (cx-mer6v:
     /// a relaunch draws the launch window from the launch snapshot before the daemon answers). A surface
     /// whose font changed meanwhile (a reset too) saves its size instead; a replaced session does neither.
-    private func applyFontScaleWhenKnown(tab key: String, session: TerminalSession, daemon: DaemonService) -> Task<Void, Never> {
+    private func applyFontScaleWhenKnown(tab key: String, session: TerminalSession, daemon: DaemonService, passive: Bool) -> Task<Void, Never> {
         // task-owner: the session's close() cancels it; it also ends once the store knows its records or the daemon goes
         Task { @MainActor [weak self, weak session, weak daemon] in
             while daemon?.store.session.known == false, !Task.isCancelled { await daemon?.store.sessionStateResolved() }
-            guard !Task.isCancelled, let session, let daemon, self?.existingTerminal(key)?.session === session,
+            guard !Task.isCancelled, let session, let daemon, passive || self?.existingTerminal(key)?.session === session,
                   daemon.store.servesStateResources, let tab = daemon.store.tab(id: key) else { return }
             let fontScale = TerminalFontScale(session.surfaceView)
             if fontScale.changed {
-                Self.saveFontScale(fontScale.current, tab: key, daemon: daemon)
+                if !passive { Self.saveFontScale(fontScale.current, tab: key, daemon: daemon) }
             } else if let zoom = tab.zoom {
                 fontScale.apply(zoom)
             }

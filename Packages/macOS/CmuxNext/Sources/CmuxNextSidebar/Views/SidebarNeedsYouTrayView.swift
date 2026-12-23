@@ -1,4 +1,4 @@
-import AppKit
+public import AppKit
 import CmuxNextDesign
 
 /// The session tree's needs-you tray (`SidebarNeedsYou`): docked at the bottom of the list, over it,
@@ -136,8 +136,8 @@ final class SidebarNeedsYouTrayView: NSView {
 
     private static var pad: CGFloat { Metrics.space2 }
     private static var headerHeight: CGFloat { SidebarDensityTokens.rowHeight }
-    private static var lineHeight: CGFloat { ceil(SidebarStyle.subtitleFont.pointSize + Metrics.space2) }
-    private static var itemHeight: CGFloat { SidebarDensityTokens.rowHeight + lineHeight - Metrics.space1 }
+    fileprivate static var lineHeight: CGFloat { ceil(SidebarStyle.subtitleFont.pointSize + Metrics.space2) }
+    private static var itemHeight: CGFloat { SidebarNeedsYouTrayLine.naturalHeight }
 
     override func layout() {
         super.layout()
@@ -166,10 +166,12 @@ final class SidebarNeedsYouTrayView: NSView {
 
 /// One line of the tray: a glyph, the title, why it waits on the right, and a dim second line.
 /// An answerable line shows Allow and Deny where the reason was, and takes the keyboard focus for y and n.
-final class SidebarNeedsYouTrayLine: NSView {
-    var onClick: (() -> Void)?
+public final class SidebarNeedsYouTrayLine: NSView {
+    /// The height of a line with its second line.
+    public static var naturalHeight: CGFloat { SidebarDensityTokens.rowHeight + SidebarNeedsYouTrayView.lineHeight - Metrics.space1 }
+    public var onClick: (() -> Void)?
     /// Set while the line's session can be answered from here: Allow (true) or Deny.
-    var onAnswer: ((Bool) -> Void)? {
+    public var onAnswer: ((Bool) -> Void)? {
         didSet {
             let answers = onAnswer != nil
             guard answers != (oldValue != nil) else { return }
@@ -179,14 +181,15 @@ final class SidebarNeedsYouTrayLine: NSView {
             needsLayout = true
         }
     }
-    let answers = SidebarAnswerButtons()
+    public let answers = SidebarAnswerButtons()
     private let glyph = CALayer()
     private let title = SidebarRowView.label(font: SidebarStyle.titleFont)
     private let reason = SidebarRowView.label(font: SidebarStyle.subtitleFont)
     private let detail = SidebarRowView.label(font: SidebarStyle.subtitleFont)
     private var failed = false, quiet = false
+    private var dot: NSColor?
 
-    override init(frame: NSRect) {
+    override public init(frame: NSRect) {
         super.init(frame: frame)
         wantsLayer = true
         layer?.cornerRadius = Metrics.insetCornerRadius
@@ -201,25 +204,26 @@ final class SidebarNeedsYouTrayLine: NSView {
     }
 
     @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+    public required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    override var isFlipped: Bool { true }
+    override public var isFlipped: Bool { true }
 
-    func configure(title: String, reason: String, detail: String, failed: Bool, quiet: Bool = false) {
+    /// `dot`: the glyph's color in place of the needs-input one; the reason is then plain text.
+    public func configure(title: String, reason: String, detail: String, failed: Bool, quiet: Bool = false, dot: NSColor? = nil) {
         self.title.setString(title)
         self.reason.setString(reason)
         self.detail.setString(detail)
         self.detail.isHidden = detail.isEmpty
-        (self.failed, self.quiet) = (failed, quiet)
+        (self.failed, self.quiet, self.dot) = (failed, quiet, dot)
         glyph.isHidden = quiet
         self.title.font = quiet ? SidebarStyle.subtitleFont : SidebarStyle.titleFont
         tint()
         needsLayout = true
     }
 
-    func tint() {
-        let color = failed ? Palette.danger : Palette.attention
-        glyph.backgroundColor = (failed ? Palette.danger : Palette.statusAttention).cgColor // the needs-input dot
+    public func tint() {
+        let color = dot != nil ? Palette.textSecondary : failed ? Palette.danger : Palette.attention
+        glyph.backgroundColor = (dot ?? (failed ? Palette.danger : Palette.statusAttention)).cgColor // the needs-input dot
         title.setColor(quiet ? Palette.textTertiary : Palette.textPrimary)
         reason.setColor(color)
         detail.setColor(Palette.textTertiary)
@@ -227,7 +231,7 @@ final class SidebarNeedsYouTrayLine: NSView {
 
     /// The whole line takes the click, its labels too, but for its Allow and Deny (`point` is in the
     /// superview's coordinates).
-    override func hitTest(_ point: NSPoint) -> NSView? {
+    override public func hitTest(_ point: NSPoint) -> NSView? {
         guard !isHidden, frame.contains(point) else { return nil }
         if !answers.isHidden {
             let local = answers.convert(point, from: superview)
@@ -237,16 +241,16 @@ final class SidebarNeedsYouTrayLine: NSView {
     }
 
     /// Only an answerable line takes the keyboard focus (Tab, Full Keyboard Access): there y allows once and n denies.
-    override var acceptsFirstResponder: Bool { onAnswer != nil }
-    override var canBecomeKeyView: Bool { onAnswer != nil && !isHiddenOrHasHiddenAncestor }
+    override public var acceptsFirstResponder: Bool { onAnswer != nil }
+    override public var canBecomeKeyView: Bool { onAnswer != nil && !isHiddenOrHasHiddenAncestor }
 
-    override func becomeFirstResponder() -> Bool {
+    override public func becomeFirstResponder() -> Bool {
         let became = super.becomeFirstResponder()
         if became { showFocus(true) }
         return became
     }
 
-    override func resignFirstResponder() -> Bool {
+    override public func resignFirstResponder() -> Bool {
         let resigned = super.resignFirstResponder()
         if resigned { showFocus(false) }
         return resigned
@@ -259,12 +263,12 @@ final class SidebarNeedsYouTrayLine: NSView {
         }
     }
 
-    override func keyDown(with event: NSEvent) {
+    override public func keyDown(with event: NSEvent) {
         guard let onAnswer, let key = SidebarAnswerKey(event) else { return super.keyDown(with: event) }
         onAnswer(key.allows)
     }
 
-    override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
+    override public func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
         guard onAnswer != nil else { return super.accessibilityCustomActions() }
         return (super.accessibilityCustomActions() ?? []) + [
             NSAccessibilityCustomAction(name: Strings.answerAllowLabel) { [weak self] in self?.onAnswer?(true); return self != nil },
@@ -272,23 +276,23 @@ final class SidebarNeedsYouTrayLine: NSView {
         ]
     }
 
-    override func accessibilityPerformPress() -> Bool {
+    override public func accessibilityPerformPress() -> Bool {
         guard let onClick else { return false }
         onClick()
         return true
     }
 
-    override func mouseDown(with event: NSEvent) {
+    override public func mouseDown(with event: NSEvent) {
         guard onClick != nil else { return } // a footnote with nowhere to go does not press
         layer?.backgroundColor = Palette.badgeFill.cgColor
     }
 
-    override func mouseUp(with event: NSEvent) {
+    override public func mouseUp(with event: NSEvent) {
         layer?.backgroundColor = nil
         if bounds.contains(convert(event.locationInWindow, from: nil)) { onClick?() }
     }
 
-    override func layout() {
+    override public func layout() {
         super.layout()
         let inset = SidebarStyle.horizontalInset / 2
         let side = SidebarStyle.dotSize

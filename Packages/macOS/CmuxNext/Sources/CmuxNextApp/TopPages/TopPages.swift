@@ -67,6 +67,9 @@ enum TopPages {
         registerFlagged(WebPageTab(.forum, symbol: SidebarBuiltIn.forum.symbol, icon: SidebarBuiltIn.forum.icon, title: SidebarBuiltIn.forum.title) { [weak services] in services.flatMap { s in
             PageWebView(descriptor: .forum, routes: [PageRoute(prefix: "cmux.forum.", provider: DaemonPageRelay(services: s))], route: nil).map { page -> PageWebView in PageConnectionWatch(page: page, store: s.machines.local.store).start(); return page } } }, action: "forum.show", services: services, reason: CmuxConfigSnapshot.forumHiddenReason) { $0.showsForum }
         registerFlagged(WebPageTab(.feed, symbol: SidebarBuiltIn.feed.symbol, title: SidebarBuiltIn.feed.title) { [weak services] in services.flatMap { PageFactory(services: $0).feedWebPage(route: "#/inbox") } }, action: "feed.show", services: services, reason: CmuxConfigSnapshot.feedHiddenReason) { $0.showsFeed }
+        #if DEBUG
+        GridProofAction.register(services)
+        #endif
         // Automations (docs/automations-platonic-ideal.md section 8): this Mac's store through the bundled CLI, Cloud through cloud.automation.
         let automations = AutomationsPageHost(bundled: services.bundledCLI, cloud: { [forward = CloudCLICall(cli: services.bundledCLI).automationRelay(signedIn: services.cloud.auth)] in
             try AutomationsPageHost.cloudValue(await forward(Data(#"{"op":"automation.list","params":{"limit":100}}"#.utf8))) })
@@ -104,10 +107,18 @@ enum TopPages {
         return ordered.lazy.flatMap(\.tabs).first { $0.kind == .browser }?.id
     }
 
-    /// The provider of internal page `id`: a registered one, else an app's
-    /// page registered on first use (`app:<id>` pages).
+    /// The provider of internal page `id`: a registered one, else a grid's (`grid:<id>`) or an app's
+    /// page (`app:<id>`) registered on first use.
     static func provider(_ id: InternalPageID, services: AppServices) -> (any InternalPageProvider)? {
+        let gridID = SessionGridPageProvider.gridID(of: id)
+        if gridID != nil, services.registry.settingOffReason("grid.show") != nil { return nil }
         if let provider = services.pages.provider(id) { return provider }
+        if let gridID {
+            guard let content = SessionGridPageProvider.content else { return nil }
+            let provider = SessionGridPageProvider(gridID: gridID, content: content, services: services)
+            services.pages.register(provider)
+            return provider
+        }
         let prefix = AppPanePage.pageID("").rawValue
         guard id.rawValue.hasPrefix(prefix) else { return nil }
         return services.apps.pageProvider(appID: String(id.rawValue.dropFirst(prefix.count)))

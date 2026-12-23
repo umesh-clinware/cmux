@@ -1003,3 +1003,36 @@ fn only_this_macs_own_view_takes_the_grid_back() {
     rig.run(&script, json!({"cmd":"send","surface":rig.surface.id,"text":"x"})).unwrap();
     assert_eq!(rig.grid(), (54, 40), "an unattached send took the phone's claim");
 }
+
+/// A passive card (a session grid's) attaches with no size: input and a focus click in it leave
+/// the grid to the views that have one. The Mac's own sized view still takes it back.
+#[test]
+fn a_mac_view_without_a_size_leaves_the_phones_claim() {
+    let rig = rig("yield-passive");
+    let mac = rig.mac((120, 40));
+    let phone = rig.phone("p1", (54, 40));
+    let card = rig.connection(Via::Local);
+    rig.run(
+        &card,
+        json!({"cmd":"set-client-info","kind":"frontend","device_kind":"mac","device_name":"Studio",
+               "capabilities":[SHARED_SIZING_CAPABILITY, HOST_GRID_VIEW_CAPABILITY]}),
+    )
+    .unwrap();
+    attach_test_view(&rig.mux, card.client, rig.surface.id, &card.writer);
+    let click = json!({"cmd":"note-size-activity","surface":rig.surface.id});
+    let key = json!({"cmd":"send","surface":rig.surface.id,"text":"x"});
+    for request in [&click, &key] {
+        rig.run(&card, request.clone()).unwrap();
+        assert_eq!(rig.grid(), (54, 40), "the card took the grid: {request}");
+    }
+    rig.run(&mac, key.clone()).unwrap();
+    assert_eq!(rig.grid(), (120, 40), "the sized Mac view did not take the grid back");
+    // The yielded phone has no counted size either: its own key still brings its claim back.
+    rig.run(&phone, key).unwrap();
+    assert_eq!(rig.grid(), (54, 40));
+    // The hold a departed phone leaves is not the card's to end.
+    rig.mux.detach_terminal_own_view(rig.surface.id, phone.client).unwrap();
+    assert_eq!(rig.grid(), (54, 40), "setup: the departed phone's grid is held");
+    rig.run(&card, click).unwrap();
+    assert_eq!(rig.grid(), (54, 40), "the card ended the hold");
+}

@@ -644,6 +644,7 @@ pub(super) fn subscribed_event_json(event: &MuxEvent) -> Value {
             updated_at_ms,
             since_ms,
             last_prompt,
+            blocked_kind,
         } => {
             let mut event = json!({
                 "event": "agent-changed",
@@ -656,6 +657,7 @@ pub(super) fn subscribed_event_json(event: &MuxEvent) -> Value {
                 "updated_at_ms": updated_at_ms,
                 "since_ms": since_ms,
                 "last_prompt": last_prompt.as_deref(),
+                "blocked_kind": blocked_kind.as_deref(),
             });
             // Optional, never null: an older remote daemon's forwarded event names no terminal.
             if let (Some(terminal_id), Some(fields)) =

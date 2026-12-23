@@ -79,7 +79,7 @@ extension TerminalSession {
         // Another client sizes the terminal, or a claim lost to the size policy ("Sized for"): not this view's grid.
         if link != nil, !io.appliesViewGrid(reporting: false) || view.sizedForText != nil { return nil }
         let area = view.surfaceSize(forHostSize: view.bounds.size)
-        let pixels = surfaceView.convertToBacking(area)
+        let pixels = surfaceView.toBacking(area)
         var columns: UInt16 = 0, rows: UInt16 = 0
         let fits = pixels.width >= 1 && pixels.height >= 1
             && ghostty_surface_fit_grid(surface, UInt32(pixels.width), UInt32(pixels.height), &columns, &rows)

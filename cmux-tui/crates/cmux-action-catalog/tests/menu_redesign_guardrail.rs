@@ -6,7 +6,7 @@
 //! - Trimmed actions remain in the catalog and reachable via Command Palette / CLI.
 
 use cmux_action_catalog::context_menus::{self, Entry};
-use cmux_action_catalog::{Decision, find};
+use cmux_action_catalog::{Decision, find, strings};
 
 fn menu_entries(context: &str) -> Vec<Entry> {
     context_menus::menus()
@@ -31,20 +31,20 @@ fn has_folder(entries: &[Entry], folder: &str) -> bool {
 #[test]
 fn redesigned_menus_have_no_more_dumpster_and_stay_concise() {
     let caps: &[(&str, usize)] = &[
-        // workspaceRow has 15 raw entries before target/header collapsing:
+        // workspaceRow has 16 raw entries before target/header collapsing:
         // Rename + Color + ResetColor collapse into MenuIdentityHeader, Mark Read/Unread are
         // mutually exclusive, and Dismiss Highlight hides when quiet.
-        ("workspaceRow", 15),
-        // tab has 16 raw entries with Fork Conversation before target filtering hides
+        ("workspaceRow", 16),
+        // tab has 17 raw entries with Fork Conversation before target filtering hides
         // `tabGroup.removeTab` (when ungrouped) and `terminal.connectedDevices` (when unshared).
-        ("tab", 16),
+        ("tab", 17),
         ("pane", 7),
         ("cloudMachine", 11),
         ("agentChat", 3),
         // sidebarSection: six everyday rows plus Customize Sidebar…, the one row its layout
         // tweaks became (Wave 0, Cut 4).
         ("sidebarSection", 7),
-        ("terminalSelection", 8),
+        ("terminalSelection", 9),
         ("workspaceGroup", 11),
         // sidebarBackground: seven rows, + New Workspace Group, classic's New Empty Workspace Group (the empty
         // sidebar's own way to make a group with no workspace in it).
@@ -175,6 +175,7 @@ fn trimmed_bloat_drawers_stay_out_of_context_menus_and_in_catalog() {
         "tabGroup.addTab",
         "tabGroup.removeTab",
         "tab.moveToNewWindow",
+        "grid.add",
         "palette.copySurfaceLink",
         "palette.forkAgentConversation",
         "closeTab",
@@ -386,4 +387,35 @@ fn browser_page_menu_is_page_tools_then_the_pages_own_rows() {
         ],
         "browserPage top level: {entries:?}"
     );
+}
+
+/// Add to Grid ▸ is a top-level row of the tab, terminal and workspace menus, and always ends with
+/// New Grid…, so a person with no grid yet can make one there. New Grid… is no row of its own.
+#[test]
+fn add_to_grid_is_a_top_level_submenu_ending_with_new_grid() {
+    assert_eq!(context_menus::choice_trailer("grid.add"), Some("grid.new"));
+    for context in ["tab", "terminalSelection", "workspaceRow"] {
+        let entries = menu_entries(context);
+        assert!(entries.contains(&Entry::Choices("grid.add")), "{context}: {entries:?}");
+        assert!(!entries.contains(&Entry::Action("grid.new")), "{context}: {entries:?}");
+    }
+    // The grids are live, so the submenu's choices come from the App's `sessionGrids` list.
+    let add = find("grid.add").expect("grid.add");
+    let grid = add.arguments.iter().find(|a| a.name == "grid").expect("grid argument");
+    assert!(grid.required);
+    let suggestions = grid.suggestions.expect("a suggestions source");
+    assert_eq!((suggestions.source, suggestions.pinned.len()), ("sessionGrids", 0));
+}
+
+#[test]
+fn every_grid_title_is_translated() {
+    for action in cmux_action_catalog::actions().filter(|a| a.id.starts_with("grid.")) {
+        let key = format!("action.{}", action.id);
+        let title = |locale| strings::lookup("ActionCatalog", &key, locale).unwrap_or_default();
+        assert_eq!(title(0), action.title.en, "{key}");
+        for (index, locale) in strings::LOCALES.iter().enumerate().skip(1) {
+            assert!(!title(index).trim().is_empty(), "{key} has no title in {locale}");
+            assert_ne!(title(index), title(0), "{key} is English in {locale}");
+        }
+    }
 }

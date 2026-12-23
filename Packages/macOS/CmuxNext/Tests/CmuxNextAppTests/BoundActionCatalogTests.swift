@@ -42,6 +42,8 @@ struct BoundActionCatalogTests {
         // Connected Devices… (the dimensions chip and the tab's right-click, mac-terminal-size-chip) binds with its
         // Rust row (catalog/terminal.rs, step A); the re-pin carries it.
         "terminal.connectedDevices",
+        // The session grids (labs.sessionGrid) bind with their Rust rows (catalog/session_grid.rs); the re-pin carries them.
+        "grid.new", "grid.add", "grid.remove", "grid.show", "grid.rename", "grid.delete", "grid.tidy", "grid.toggleCard",
     ]
 
     @Test func everyBoundActionIsInTheCatalog() {

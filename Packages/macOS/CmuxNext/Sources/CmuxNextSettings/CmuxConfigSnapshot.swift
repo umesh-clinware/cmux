@@ -112,6 +112,8 @@ public struct CmuxConfigSnapshot: Sendable, Equatable {
     public var teamCompute = CmuxConfigSnapshot.teamComputeDefault
     /// `labs.commentThreads`: a browser design mode card and Comment… on a terminal selection send as comment threads (diff-comments-threads-v1) that show the agent's reply; off when unset (the card sends a chip, the terminal action stays unavailable).
     public var commentThreads = CmuxConfigSnapshot.commentThreadsDefault
+    /// `labs.sessionGrid`: the grid pages, their sidebar rows and the `grid.*` actions show; off when unset.
+    public var showsSessionGrids: Bool { root.value(at: Self.sessionGridPath)?.boolValue ?? Self.sessionGridDefault }
     /// `browser.hibernation`, `browser.hibernationExclusions`, `browser.hibernatePinnedTabs`, `browser.freezeHiddenTabs`.
     public var browserHibernation: BrowserHibernationSetting = .fallback
     /// `browser.links.*`: what modified link clicks do; Chrome's when unset.

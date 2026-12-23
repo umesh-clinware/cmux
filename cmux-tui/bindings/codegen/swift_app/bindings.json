@@ -234,7 +234,8 @@
             "agent_session_id",
             "updated_at_ms",
             "since_ms",
-            "last_prompt"
+            "last_prompt",
+            "blocked_kind"
           ],
           "omit": [
             "status"
@@ -279,6 +280,9 @@
             "last_prompt": {
               "optional": true,
               "decode": "((try? container.decodeIfPresent(String.self, forKey: .lastPrompt)) ?? nil).flatMap { $0.isEmpty ? nil : $0 }"
+            },
+            "blocked_kind": {
+              "lenient": true
             }
           }
         }

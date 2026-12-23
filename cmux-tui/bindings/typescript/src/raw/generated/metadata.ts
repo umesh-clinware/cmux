@@ -4,7 +4,7 @@
 
 export const SDK_SCHEMA_VERSION = 2 as const;
 export const MUX_PROTOCOL_VERSION = 12 as const;
-export const SDK_IR_SHA256 = "075588b7b320e7803c1a67dc7e8b8f1759dd222094ceb0a32d6ea0b2ea59fbb8" as const;
+export const SDK_IR_SHA256 = "726365484d4f360b75ee58598fc23ab018b69ba53f331d72a178f5b54130f6c3" as const;
 export const PROTOCOL = {
   "id_type": "uint64",
   "javascript_id_policy": "All protocol identifiers are uint64 JSON numbers. JavaScript and TypeScript SDKs must decode them losslessly as bigint (or validated decimal strings at their public boundary), and must not expose IEEE-754 number ids. Pairing request ids, revisions, timestamps, frame sequences, and reservation ids follow the same rule.",
@@ -5223,6 +5223,16 @@ export const TYPE_SCHEMAS: Readonly<Record<string, TypeSchema>> = {
       },
       "agent_session_id": {
         "description": "The harness's own session id that the agent's hooks reported (`claude`, `codex` session ids), checked to `[A-Za-z0-9._:-]` and at most 256 bytes; null when no hook reported one or it isn't portable (a session-less adapter's local token). Hook reports keep `session` for a human label, so clients find a terminal's agent session by this.",
+        "nullable": true,
+        "presence": "optional",
+        "since": 12,
+        "type": {
+          "kind": "scalar",
+          "name": "string"
+        }
+      },
+      "blocked_kind": {
+        "description": "What a `blocked` agent waits on: `permission`, `question`, `plan` or `error`; other values can come later. Kept in daemon memory only; null when the agent is not blocked or no hook said what it waits on. Absent from older senders. Read null, absent and other values as unknown.",
         "nullable": true,
         "presence": "optional",
         "since": 12,
@@ -34554,6 +34564,16 @@ export const EVENT_SCHEMAS: Readonly<Record<string, TypeSchema>> = {
       },
       "agent_session_id": {
         "description": "The harness's own session id that the agent's hooks reported (`claude`, `codex` session ids), checked to `[A-Za-z0-9._:-]` and at most 256 bytes; null when no hook reported one or it isn't portable (a session-less adapter's local token). Hook reports keep `session` for a human label, so clients find a terminal's agent session by this.",
+        "nullable": true,
+        "presence": "optional",
+        "since": 12,
+        "type": {
+          "kind": "scalar",
+          "name": "string"
+        }
+      },
+      "blocked_kind": {
+        "description": "What a `blocked` agent waits on: `permission`, `question`, `plan` or `error`; other values can come later. Kept in daemon memory only; null when the agent is not blocked or no hook said what it waits on. Absent from older senders. Read null, absent and other values as unknown.",
         "nullable": true,
         "presence": "optional",
         "since": 12,

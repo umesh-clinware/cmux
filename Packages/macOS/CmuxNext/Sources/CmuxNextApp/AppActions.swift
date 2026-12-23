@@ -69,7 +69,7 @@ enum AppActions {
         HibernationHandlers.bind(into: registry, context: context); laps.lap("HibernationHandlers.bind")
         TabHandlers.bind(into: registry, context: context); laps.lap("TabHandlers.bind")
         TabIconHandlers.bind(into: registry, context: context); laps.lap("TabIconHandlers.bind")
-        TabGroupHandlers.bind(into: registry, context: context); laps.lap("TabGroupHandlers.bind")
+        TabGroupHandlers.bind(into: registry, context: context); laps.lap("TabGroupHandlers.bind"); SessionGridHandlers.bind(into: registry, context: context); laps.lap("SessionGridHandlers.bind")
         GroupIconHandlers.bind(into: registry, context: context); laps.lap("GroupIconHandlers.bind")
         MachineIconHandlers.bind(into: registry, context: context); laps.lap("MachineIconHandlers.bind")
         PaneHandlers.bind(into: registry, context: context); laps.lap("PaneHandlers.bind")
@@ -124,12 +124,12 @@ enum AppActions {
         TopPages.installActionRules(services); laps.lap("TopPages.installActionRules")
         ActionTargetReasons.refuseHeadlessNameEditors(in: registry) { RefusalStrings.nameArgumentRequired }; laps.lap("ActionTargetReasons.refuseHeadlessNameEditors")
         HomeRules.install(services); laps.lap("HomeRules.install")
-        TopPages.registerProviders(services); laps.lap("TopPages.registerProviders")
+        TopPages.registerProviders(services); laps.lap("TopPages.registerProviders"); SessionGridPageProvider.content = SessionGridPageContent.content // before a restored window asks for a grid's page
         context.observeRefusals(); laps.lap("context.observeRefusals")
         DestructiveConfirmation.install(services); laps.lap("DestructiveConfirmation.install")
         ActionRouting.install(services); laps.lap("ActionRouting.install")
         ActionRouting.installUserIntentObservers(services); laps.lap("ActionRouting.installUserIntentObservers")
-        WindowKeyTable.install(services); laps.lap("WindowKeyTable.install")
+        WindowKeyTable.install(services); laps.lap("WindowKeyTable.install"); SessionGridHandlers.routeSplits(services); laps.lap("SessionGridHandlers.routeSplits") // after the hook it wraps
     }
 
     /// After the first frame at launch (startup-under-100ms): binders no setting, restored tab (no page provider) or first-frame view reads, and no rule amends.
@@ -143,7 +143,7 @@ enum AppActions {
         PictureInPictureHandlers.bind(into: registry, context: context); laps.lap("post_frame.PictureInPictureHandlers"); StatsPageTab.bind(into: registry, context: context); laps.lap("post_frame.StatsPageTab")
         AccountsHandlers.bind(into: registry, context: context); laps.lap("post_frame.AccountsHandlers"); ProfileMenuHandlers.bind(into: registry, context: context); laps.lap("post_frame.ProfileMenuHandlers")
         TerminalHandlers.bind(into: registry, context: context); laps.lap("post_frame.TerminalHandlers") // read only by keys, menus and palette rows opened after the frame; the gate runs this before any input
-        registry.applyTopPageRules(to: registry.actions.map(\.id).filter { !before.contains($0) }); TabSelectionTitles(context: context).install(in: registry) } // the rules `bind` set before these binds (DeferredBindersTests)
+        SessionGridPageContent.follow(services); registry.applyTopPageRules(to: registry.actions.map(\.id).filter { !before.contains($0) }); TabSelectionTitles(context: context).install(in: registry) } // the rules `bind` set before these binds (DeferredBindersTests)
 
     static func scope(_ services: AppServices, _ invocation: ActionInvocation = ActionInvocation()) -> ActionScope {
         ActionScope(services: services, invocation: invocation)

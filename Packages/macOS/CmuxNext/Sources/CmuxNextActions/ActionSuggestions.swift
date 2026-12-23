@@ -83,4 +83,7 @@ public nonisolated struct ActionSuggestions: Sendable, Hashable {
     public static let tabBarButtons = "tabBarButtons"
     /// The code editors installed on this Mac, the default first (Open In ▸'s `app`; the App lists them).
     public static let editors = "editors"
+    /// This Mac's session grids (Add to Grid ▸'s `grid`), by id. The App answers an empty list, not nil, while there are
+    /// none: a submenu with no source drops, and New Grid… with it.
+    public static let sessionGrids = "sessionGrids"
 }

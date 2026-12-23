@@ -8,7 +8,7 @@ import CmuxNextSidebar
 @MainActor
 enum SidebarNavigation {
     /// The selection the window state means: the top item of the shown page
-    /// (the first item whose route it is), else the shown workspace: its
+    /// (the first item whose route it is; a grid page's own row), else the shown workspace: its
     /// tile or top row when the top region shows it in `room` (the list then
     /// leaves its row out), else its row.
     /// `creationRow` is the row of the Cloud creation the window shows
@@ -21,7 +21,10 @@ enum SidebarNavigation {
         let topItem = { (route: TopPageRoute) in
             layout.sections.filter { $0.region == .top }.flatMap(\.items).first { TopPageRoute.route(for: $0.ref) == route }
         }
-        if let page { return topItem(page).map { .topItem($0.id) } }
+        if let page {
+            let id = topItem(page)?.id ?? SessionGridSidebarItems.gridID(on: page).map { SessionGridSidebarItems.rowID($0) }
+            return id.map { .topItem($0) }
+        }
         if let creationRow { return .workspace(WorkspaceID(creationRow)) }
         guard let workspace else { return nil }
         if workspace == home, channels { return .topItem(SidebarTransientItem.channelsID) }

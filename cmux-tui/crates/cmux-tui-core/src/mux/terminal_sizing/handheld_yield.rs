@@ -9,8 +9,8 @@
 //! its person no longer looks at (a page the app still counts as shown, a
 //! session that outlived its page) pinned the Mac's grid to the phone's for as
 //! long as it stayed connected. So any input or focus click in one of this
-//! Mac's own views of the terminal (and a Take over) ends every phone's claim
-//! on it at once: the phone's view stays attached and stops counting. Its
+//! Mac's own views of the terminal that has a size (and a Take over) ends every
+//! phone's claim on it at once: the phone's view stays attached and stops counting. Its
 //! same-size refreshes do not bring the claim back; the phone's own use of the
 //! terminal (input, a focus), a new size (rotation) or a new claim after a
 //! release does. A departed phone's grid hold ends too.
@@ -46,8 +46,8 @@ impl Mux {
     }
 
     /// `client`'s view of `placement` was used (input, a focus click, Take
-    /// over). One of this Mac's own views: every phone that claims this
-    /// terminal gives the claim back. A phone's own view: its yield ends and
+    /// over). One of this Mac's own views, with a size: every phone that claims
+    /// this terminal gives the claim back. A phone's own view: its yield ends and
     /// its report counts again. True when the engine changed.
     pub(in crate::mux) fn settle_handheld_yields_for_activity(
         &self,
@@ -58,12 +58,19 @@ impl Mux {
     ) -> bool {
         let id = view_participant_id(runtime, placement, client);
         let Some(entry) = sizing.terminal_sizing.get_mut(&runtime) else { return false };
-        let Some(kind) = entry.engine.participant(&id).map(|participant| participant.device_kind)
+        let Some((kind, sized)) = entry
+            .engine
+            .participant(&id)
+            .map(|participant| (participant.device_kind, participant.viewport.is_some()))
         else {
             return false;
         };
         if kind.is_handheld() {
             return self.end_handheld_yield(sizing, runtime, placement, client);
+        }
+        // A view with no size (a session grid's card) has no grid to take back.
+        if !sized {
+            return false;
         }
         // Most terminals have no phone claiming them: nothing to look up.
         let claimed = entry.engine.participant_ids().any(|other| {

@@ -74,6 +74,7 @@ mod resource;
 mod screen;
 mod screen_group;
 mod server;
+mod session_grid;
 mod settings;
 mod share;
 mod sidebar;
@@ -195,4 +196,5 @@ pub static GROUPS: &[&[Action]] = &[
     hang_reports::ACTIONS,
     palette_history::ACTIONS,
     helper::ACTIONS,
+    session_grid::ACTIONS,
 ];

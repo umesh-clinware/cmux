@@ -35,7 +35,7 @@ extension KeyRouter {
     /// surface keys.
     nonisolated static func keyContext(for focus: FocusState, appContext: ActionContext, facts: Facts) -> KeyContext {
         var bits = appContext.subtracting(ActionContext.focusBits)
-        let implied = focus.context
+        let focus = SessionGridKeys.focus(focus, facts: facts), implied = focus.context
         // A text input outside the named terminal has the keyboard (#52840): the key is that input's.
         if implied.terminal, !facts.typingOutsideFocusedTerminal { bits.insert(.terminalFocused) }
         if implied.browser { bits.insert(.browserFocused) }
@@ -50,11 +50,11 @@ extension KeyRouter {
         context[KeyContext.windowKind] = .string(KeyContext.WindowKindValue.main)
         let resolved = focus.resolved
         // A top page (Home) fills the content area without a pane: it names the surface.
-        if let kind = facts.topPage ?? surfaceKind(resolved, internalPage: facts.internalPage) {
+        if let kind = SessionGridKeys.cardHasKeys(facts) ? "terminal" : facts.topPage ?? surfaceKind(resolved, internalPage: facts.internalPage) {
             context[KeyContext.surfaceKind] = .string(kind)
         }
         if let page = facts.topPage { context[KeyContext.topPage] = .string(page) }
-        context[KeyContext.focus] = .string(focusName(resolved))
+        context[KeyContext.focus] = .string(SessionGridKeys.cardHasKeys(facts) ? "content" : focusName(resolved))
         if resolved.isTextInput || facts.pageEditableFocused { context[KeyContext.textInputFocus] = .bool(true) }
         if focus.isBrowserFocusModeActive { context[KeyContext.browserFocusMode] = .bool(true) }
         if facts.terminalCopyMode, case .terminal = resolved { context[KeyContext.terminalCopyMode] = .bool(true) }
@@ -145,14 +145,14 @@ extension KeyRouter {
                      pageEditableFocused: focusedReadiness(in: controller)?.isEditableFocused == true,
                      omnibarFocused: bar != nil, omnibarListOpen: bar?.isShowingSuggestions == true,
                      internalPage: focusedInternalPage(in: controller),
-                     topPage: controller.shownTopPage == .home ? "home" : nil,
+                     topPage: controller.shownTopPage == .home ? "home" : SessionGridKeys.topPageName(controller.shownTopPage),
                      pageKeySequencePending: editor.map { services?.viewers.editorPages.keySequencePending(on: $0) ?? false } ?? false,
                      textBoxFocused: window.firstResponder is TextBoxTextView,
                      sidebarMultiSelection: controller.sidebar.model.selection.count > 1,
                      fileExplorerFocused: FileExplorerService.hasKeyboard(window),
                      workspacesAsTabs: SidebarTunables.workspacesAsTabsOn,
                      pageReportsUnhandledKeys: pageHasKeys(window, controller: controller),
-                     typingOutsideFocusedTerminal: typingOutsideFocusedTerminal(window, controller: controller))
+                     typingOutsideFocusedTerminal: SessionGridKeys.cardHasKeyboard(window, in: controller) ?? typingOutsideFocusedTerminal(window, controller: controller))
     }
 
     /// The model names a terminal, but the keys go elsewhere (``KeyFacts/typingOutsideFocusedTerminal``,

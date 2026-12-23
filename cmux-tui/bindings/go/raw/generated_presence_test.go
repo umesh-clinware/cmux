@@ -219,6 +219,32 @@ func TestGeneratedSchemaPresenceRoundTrips(t *testing.T) {
 		}
 		assertGeneratedFieldJSON(t, presentValue, "agent_session_id", true, "\"value\"")
 	})
+	t.Run("AgentRecord.BlockedKind", func(t *testing.T) {
+		var missing AgentRecord
+		if err := json.Unmarshal([]byte("{\"session\":null,\"source\":\"plugin\",\"state\":\"working\",\"surface\":1,\"updated_at_ms\":1}"), &missing); err != nil {
+			t.Fatal(err)
+		}
+		if !missing.BlockedKind.IsAbsent() {
+			t.Fatal("BlockedKind did not preserve absence")
+		}
+		assertGeneratedFieldJSON(t, missing, "blocked_kind", false, "")
+		var nullValue AgentRecord
+		if err := json.Unmarshal([]byte("{\"session\":null,\"source\":\"plugin\",\"state\":\"working\",\"surface\":1,\"updated_at_ms\":1,\"blocked_kind\":null}"), &nullValue); err != nil {
+			t.Fatal(err)
+		}
+		if !nullValue.BlockedKind.IsNull() {
+			t.Fatal("BlockedKind did not preserve null")
+		}
+		assertGeneratedFieldJSON(t, nullValue, "blocked_kind", true, "null")
+		var presentValue AgentRecord
+		if err := json.Unmarshal([]byte("{\"session\":null,\"source\":\"plugin\",\"state\":\"working\",\"surface\":1,\"updated_at_ms\":1,\"blocked_kind\":\"value\"}"), &presentValue); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := presentValue.BlockedKind.Get(); !ok {
+			t.Fatal("BlockedKind did not preserve a value")
+		}
+		assertGeneratedFieldJSON(t, presentValue, "blocked_kind", true, "\"value\"")
+	})
 	t.Run("AgentRecord.LastPrompt", func(t *testing.T) {
 		var missing AgentRecord
 		if err := json.Unmarshal([]byte("{\"session\":null,\"source\":\"plugin\",\"state\":\"working\",\"surface\":1,\"updated_at_ms\":1}"), &missing); err != nil {
@@ -47883,6 +47909,32 @@ func TestGeneratedSchemaPresenceRoundTrips(t *testing.T) {
 		}
 		assertGeneratedFieldJSON(t, presentValue, "agent_session_id", true, "\"value\"")
 	})
+	t.Run("AgentChangedEvent.BlockedKind", func(t *testing.T) {
+		var missing AgentChangedEvent
+		if err := json.Unmarshal([]byte("{\"session\":null,\"source\":\"plugin\",\"state\":\"working\",\"surface\":1,\"updated_at_ms\":1}"), &missing); err != nil {
+			t.Fatal(err)
+		}
+		if !missing.BlockedKind.IsAbsent() {
+			t.Fatal("BlockedKind did not preserve absence")
+		}
+		assertGeneratedFieldJSON(t, missing, "blocked_kind", false, "")
+		var nullValue AgentChangedEvent
+		if err := json.Unmarshal([]byte("{\"session\":null,\"source\":\"plugin\",\"state\":\"working\",\"surface\":1,\"updated_at_ms\":1,\"blocked_kind\":null}"), &nullValue); err != nil {
+			t.Fatal(err)
+		}
+		if !nullValue.BlockedKind.IsNull() {
+			t.Fatal("BlockedKind did not preserve null")
+		}
+		assertGeneratedFieldJSON(t, nullValue, "blocked_kind", true, "null")
+		var presentValue AgentChangedEvent
+		if err := json.Unmarshal([]byte("{\"session\":null,\"source\":\"plugin\",\"state\":\"working\",\"surface\":1,\"updated_at_ms\":1,\"blocked_kind\":\"value\"}"), &presentValue); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := presentValue.BlockedKind.Get(); !ok {
+			t.Fatal("BlockedKind did not preserve a value")
+		}
+		assertGeneratedFieldJSON(t, presentValue, "blocked_kind", true, "\"value\"")
+	})
 	t.Run("AgentChangedEvent.LastPrompt", func(t *testing.T) {
 		var missing AgentChangedEvent
 		if err := json.Unmarshal([]byte("{\"session\":null,\"source\":\"plugin\",\"state\":\"working\",\"surface\":1,\"updated_at_ms\":1}"), &missing); err != nil {
@@ -72521,8 +72573,8 @@ func TestGeneratedConstrainedFieldsRejectUnknownValuesOnMarshal(t *testing.T) {
 }
 
 const (
-	generatedFieldShapeCount               = 2054
-	generatedOptionalNullableFieldCount    = 1422
+	generatedFieldShapeCount               = 2056
+	generatedOptionalNullableFieldCount    = 1424
 	generatedRequiredNullableFieldCount    = 181
 	generatedOptionalNonnullableFieldCount = 451
 	generatedRequiredFieldCount            = 1689

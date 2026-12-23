@@ -644,6 +644,7 @@ labs.machineJoin
 labs.pauseAgentMachines
 labs.previewFeatures
 labs.previousBuild
+labs.sessionGrid
 labs.teamCompute
 labs.voiceRoom
 labs.voiceRoomURL

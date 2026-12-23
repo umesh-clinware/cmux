@@ -101,6 +101,7 @@ impl Mux {
             updated_at_ms: record.updated_at_ms,
             since_ms: record.since_ms,
             last_prompt,
+            blocked_kind: record.blocked_kind,
         })
     }
 }

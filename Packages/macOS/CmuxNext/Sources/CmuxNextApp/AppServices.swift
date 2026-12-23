@@ -358,8 +358,8 @@ final class AppServices {
     private(set) lazy var phoneFeedback = PhoneChiefFeedback(home: home)
     /// The Task Manager page and Kill Process (`TaskManagerPageService`).
     private(set) lazy var taskManager = TaskManagerPageService(services: self)
-    /// The Todo page: a workspace's checklist (`workspace-checklist-v1`).
-    private(set) lazy var workspaceTodo = WorkspaceTodoPageService(services: self)
+    /// The Todo page: a workspace's checklist (`workspace-checklist-v1`); the person's grids of live terminals.
+    private(set) lazy var workspaceTodo = WorkspaceTodoPageService(services: self); private(set) lazy var sessionGrids = SessionGridsService(services: self)
     /// The viewers' recents, the cmux picker, the diff, markdown and editor tabs (R89, S4, S6, S7).
     private(set) lazy var viewers = ViewerService(services: self)
     /// Where a link or path the person opens lands (`layout.linkPlacement`): beside its pane.

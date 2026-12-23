@@ -438,6 +438,7 @@ impl RemoteSession {
                         .and_then(Value::as_u64)
                         .unwrap_or(updated_at_ms),
                     last_prompt: value.get("last_prompt").and_then(Value::as_str).map(Arc::from),
+                    blocked_kind: value.get("blocked_kind").and_then(Value::as_str).map(Arc::from),
                 };
                 {
                     let retired_surfaces = self.retired_surfaces.lock().unwrap();

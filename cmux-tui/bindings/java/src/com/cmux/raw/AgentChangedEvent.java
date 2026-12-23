@@ -16,6 +16,8 @@ public final class AgentChangedEvent implements WireValue, DeltaStreamEvent, Pro
     private final Field<String> agent;
     /** The harness's own session id that the agent's hooks reported (`claude`, `codex` session ids), checked to `[A-Za-z0-9._:-]` and at most 256 bytes; null when no hook reported one or it isn't portable (a session-less adapter's local token). Hook reports keep `session` for a human label, so clients find a terminal's agent session by this. */
     private final Field<String> agentSessionId;
+    /** What a `blocked` agent waits on: `permission`, `question`, `plan` or `error`; other values can come later. Kept in daemon memory only; null when the agent is not blocked or no hook said what it waits on. Absent from older senders. Read null, absent and other values as unknown. */
+    private final Field<String> blockedKind;
     /** The terminal agent's last prompt (at most 200 characters), kept in daemon memory only: never journaled or persisted; null when none since the agent started or the daemon restarted. */
     private final Field<String> lastPrompt;
     private final String session;
@@ -31,6 +33,7 @@ public final class AgentChangedEvent implements WireValue, DeltaStreamEvent, Pro
     private AgentChangedEvent(Builder builder) {
         this.agent = builder.agent;
         this.agentSessionId = builder.agentSessionId;
+        this.blockedKind = builder.blockedKind;
         this.lastPrompt = builder.lastPrompt;
         if (!builder.sessionSet) throw new IllegalArgumentException("session is required");
         this.session = builder.session;
@@ -50,6 +53,7 @@ public final class AgentChangedEvent implements WireValue, DeltaStreamEvent, Pro
 
     public Field<String> agent() { return agent; }
     public Field<String> agentSessionId() { return agentSessionId; }
+    public Field<String> blockedKind() { return blockedKind; }
     public Field<String> lastPrompt() { return lastPrompt; }
     public String session() { return session; }
     public Field<UInt64> sinceMs() { return sinceMs; }
@@ -71,6 +75,10 @@ public final class AgentChangedEvent implements WireValue, DeltaStreamEvent, Pro
         Object rawAgentSessionId = Wire.optional(object, "agent_session_id");
         if (!Wire.isMissing(rawAgentSessionId)) {
             builder.agentSessionId(rawAgentSessionId == null ? null : Wire.string(rawAgentSessionId, "AgentChangedEvent.agent_session_id"));
+        }
+        Object rawBlockedKind = Wire.optional(object, "blocked_kind");
+        if (!Wire.isMissing(rawBlockedKind)) {
+            builder.blockedKind(rawBlockedKind == null ? null : Wire.string(rawBlockedKind, "AgentChangedEvent.blocked_kind"));
         }
         Object rawLastPrompt = Wire.optional(object, "last_prompt");
         if (!Wire.isMissing(rawLastPrompt)) {
@@ -103,6 +111,7 @@ public final class AgentChangedEvent implements WireValue, DeltaStreamEvent, Pro
         object.put("event", "agent-changed");
         Wire.put(object, "agent", agent);
         Wire.put(object, "agent_session_id", agentSessionId);
+        Wire.put(object, "blocked_kind", blockedKind);
         Wire.put(object, "last_prompt", lastPrompt);
         Wire.put(object, "session", session);
         Wire.put(object, "since_ms", sinceMs);
@@ -117,11 +126,11 @@ public final class AgentChangedEvent implements WireValue, DeltaStreamEvent, Pro
     @Override
     public boolean equals(Object other) {
         if (!(other instanceof AgentChangedEvent that)) return false;
-        return Objects.equals(agent, that.agent) && Objects.equals(agentSessionId, that.agentSessionId) && Objects.equals(lastPrompt, that.lastPrompt) && Objects.equals(session, that.session) && Objects.equals(sinceMs, that.sinceMs) && Objects.equals(source, that.source) && Objects.equals(state, that.state) && Objects.equals(surface, that.surface) && Objects.equals(terminalId, that.terminalId) && Objects.equals(updatedAtMs, that.updatedAtMs);
+        return Objects.equals(agent, that.agent) && Objects.equals(agentSessionId, that.agentSessionId) && Objects.equals(blockedKind, that.blockedKind) && Objects.equals(lastPrompt, that.lastPrompt) && Objects.equals(session, that.session) && Objects.equals(sinceMs, that.sinceMs) && Objects.equals(source, that.source) && Objects.equals(state, that.state) && Objects.equals(surface, that.surface) && Objects.equals(terminalId, that.terminalId) && Objects.equals(updatedAtMs, that.updatedAtMs);
     }
 
     @Override
-    public int hashCode() { return Objects.hash(agent, agentSessionId, lastPrompt, session, sinceMs, source, state, surface, terminalId, updatedAtMs); }
+    public int hashCode() { return Objects.hash(agent, agentSessionId, blockedKind, lastPrompt, session, sinceMs, source, state, surface, terminalId, updatedAtMs); }
 
     @Override
     public String toString() { return "AgentChangedEvent" + toWire(); }
@@ -129,6 +138,7 @@ public final class AgentChangedEvent implements WireValue, DeltaStreamEvent, Pro
     public static final class Builder {
         private Field<String> agent = Field.omitted();
         private Field<String> agentSessionId = Field.omitted();
+        private Field<String> blockedKind = Field.omitted();
         private Field<String> lastPrompt = Field.omitted();
         private String session;
         private boolean sessionSet;
@@ -149,6 +159,10 @@ public final class AgentChangedEvent implements WireValue, DeltaStreamEvent, Pro
         }
         public Builder agentSessionId(String value) {
             this.agentSessionId = Field.ofNullable(value);
+            return this;
+        }
+        public Builder blockedKind(String value) {
+            this.blockedKind = Field.ofNullable(value);
             return this;
         }
         public Builder lastPrompt(String value) {

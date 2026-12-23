@@ -32,8 +32,8 @@
     },
     {
       "path": "AgentChangedEvent.java",
-      "sha256": "d49d9286a1d641a01a4f18bc2a65d04ac3afc6ca5c74c59e8727ce3afab78d57",
-      "size": 9613
+      "sha256": "afb33bc1f593edb2f244e2fbfd703712e70a5585386d6da16a41ad6a1cb72c6c",
+      "size": 10634
     },
     {
       "path": "AgentCliFrameEvent.java",
@@ -67,8 +67,8 @@
     },
     {
       "path": "AgentRecord.java",
-      "sha256": "260ee7b7995ccbe61a36b594713e4e198a540c2db67e1fa438abf31e613bba5f",
-      "size": 10110
+      "sha256": "aa0338356d312027da13d699ec9958ce9ccc90887658412e107b5fc5c986d8dd",
+      "size": 11125
     },
     {
       "path": "AgentReportSource.java",
@@ -2422,7 +2422,7 @@
     },
     {
       "path": "Protocol.java",
-      "sha256": "6df6e83db08d798302722a65b4b2d144849cea36e87057c271cec0f90abe4394",
+      "sha256": "478b24e4382da22fff8e684dbc7d8664690f801d61acfe1f8e09f0ef7f614abd",
       "size": 8835
     },
     {
@@ -4042,7 +4042,7 @@
     }
   ],
   "format": 1,
-  "ir_sha256": "075588b7b320e7803c1a67dc7e8b8f1759dd222094ceb0a32d6ea0b2ea59fbb8",
+  "ir_sha256": "726365484d4f360b75ee58598fc23ab018b69ba53f331d72a178f5b54130f6c3",
   "language": "java",
   "mux_protocol": 12,
   "schema_version": 2

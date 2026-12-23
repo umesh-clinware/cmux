@@ -190,6 +190,11 @@ Result<Json> Codec<AgentRecord>::encode(const AgentRecord& value) {
         if (!encoded) return std::move(encoded).error();
         object.emplace("agent_session_id", std::move(encoded).value());
     }
+    if (!value.blocked_kind.is_absent()) {
+        auto encoded = encode_value(value.blocked_kind);
+        if (!encoded) return std::move(encoded).error();
+        object.emplace("blocked_kind", std::move(encoded).value());
+    }
     if (!value.last_prompt.is_absent()) {
         auto encoded = encode_value(value.last_prompt);
         if (!encoded) return std::move(encoded).error();
@@ -254,6 +259,16 @@ Result<AgentRecord> Codec<AgentRecord>::decode(const Json& value) {
             auto decoded = decode_value<std::string>(*field_agent_session_id);
             if (!decoded) return std::move(decoded).error();
             result.agent_session_id = Field<std::string>(std::move(decoded).value());
+        }
+    }
+    const Json* field_blocked_kind = value.find("blocked_kind");
+    if (field_blocked_kind) {
+        if (field_blocked_kind->is_null()) {
+            result.blocked_kind = Field<std::string>::null();
+        } else {
+            auto decoded = decode_value<std::string>(*field_blocked_kind);
+            if (!decoded) return std::move(decoded).error();
+            result.blocked_kind = Field<std::string>(std::move(decoded).value());
         }
     }
     const Json* field_last_prompt = value.find("last_prompt");
@@ -41626,6 +41641,11 @@ Result<Json> Codec<AgentChangedEvent>::encode(const AgentChangedEvent& value) {
         if (!encoded) return std::move(encoded).error();
         object.emplace("agent_session_id", std::move(encoded).value());
     }
+    if (!value.blocked_kind.is_absent()) {
+        auto encoded = encode_value(value.blocked_kind);
+        if (!encoded) return std::move(encoded).error();
+        object.emplace("blocked_kind", std::move(encoded).value());
+    }
     if (!value.last_prompt.is_absent()) {
         auto encoded = encode_value(value.last_prompt);
         if (!encoded) return std::move(encoded).error();
@@ -41685,6 +41705,16 @@ Result<AgentChangedEvent> Codec<AgentChangedEvent>::decode(const Json& value) {
             auto decoded = decode_value<std::string>(*field_agent_session_id);
             if (!decoded) return std::move(decoded).error();
             result.agent_session_id = Field<std::string>(std::move(decoded).value());
+        }
+    }
+    const Json* field_blocked_kind = value.find("blocked_kind");
+    if (field_blocked_kind) {
+        if (field_blocked_kind->is_null()) {
+            result.blocked_kind = Field<std::string>::null();
+        } else {
+            auto decoded = decode_value<std::string>(*field_blocked_kind);
+            if (!decoded) return std::move(decoded).error();
+            result.blocked_kind = Field<std::string>(std::move(decoded).value());
         }
     }
     const Json* field_last_prompt = value.find("last_prompt");

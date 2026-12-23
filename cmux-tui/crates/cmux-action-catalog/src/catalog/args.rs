@@ -800,3 +800,6 @@ pub const CHIEF_MODEL: Argument = Argument { name: "model", title: t("HomeAction
 pub const CHIEF_EFFORT: Argument = Argument { name: "effort", title: t("HomeActions", "argument.home.chief.effort", "Effort"), kind: ArgKind::Enumeration(CASES_LOW_MEDIUM), required: true, suggestions: None, is_target_name: false, is_target_description: false, is_supplied_by_target: false, asked_in_palette: false };
 #[rustfmt::skip]
 pub const ADOPT_AGENT: Argument = Argument { name: "agent", title: t("HomeActions", "argument.home.chief.agent", "Agent"), kind: ArgKind::String, required: true, suggestions: Some(Suggestions { source: "adoptableAgents", pinned: &[], other_title: None, allows_multiple: false }), is_target_name: false, is_target_description: false, is_supplied_by_target: false, asked_in_palette: false };
+/// A session grid, by id; the App lists this Mac's grids.
+#[rustfmt::skip]
+pub const GRID: Argument = Argument { name: "grid", title: t("ActionCatalog", "argument.grid", "Grid"), kind: ArgKind::String, required: true, suggestions: Some(Suggestions { source: "sessionGrids", pinned: &[], other_title: None, allows_multiple: false }), is_target_name: false, is_target_description: false, is_supplied_by_target: false, asked_in_palette: false };
